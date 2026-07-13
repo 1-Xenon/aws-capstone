@@ -15,7 +15,7 @@ artefact or command that must exist before the project is complete.
 | Three correctly formed user stories and acceptance criteria | `docs/design-thinking.md`, page 4 |
 | UML use-case diagram for top three stories | `docs/diagrams/use-case.puml`, page 5 of the PDF |
 | Leave-request sequence diagram | `docs/diagrams/leave-sequence.puml`, page 6 of the PDF |
-| Maximum six-page submission | `pdfinfo docs/stage1-design-thinking.pdf` or `scripts/verify_deliverables.py` |
+| Maximum six-page submission | `pdfinfo docs/stage1-design-thinking.pdf` or `scripts/verify-deliverables.sh` |
 
 ## Stage 2 — AWS and IaC
 
@@ -39,7 +39,7 @@ artefact or command that must exist before the project is complete.
 | At least five unit tests | `tests/unit/` and `pytest --collect-only` |
 | At least five mocked-AWS integration tests | `tests/integration/`, all AWS clients under `moto` |
 | At least three BDD scenarios over two user stories | `features/*.feature`, `tests/bdd/` |
-| At least 15 tests total | `scripts/verify_deliverables.py` and JUnit report |
+| At least 15 tests total | `scripts/verify-deliverables.sh` and JUnit report |
 | At least 80% application coverage | `pytest --cov-fail-under=80`, `reports/coverage-html/index.html` |
 | TDD history | Git commits tagged `[RED]` before corresponding `[GREEN]` commits |
 | Black, Flake8 and pytest pre-commit checks | `.pre-commit-config.yaml` |
