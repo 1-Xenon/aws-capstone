@@ -37,6 +37,9 @@ CodeDeploy creates green tasks before production traffic moves. The 8443 test
 listener is Cognito-authenticated. Traffic moves 10% per minute only after the
 replacement target is healthy. Error, latency, and unhealthy-target alarms can
 stop and roll back. Blue remains available for five minutes after success.
+The Stage 5 CodePipeline action is the sole required human approval; after it is
+granted, CodeDeploy proceeds when green is ready instead of entering an
+undocumented second `READY_WAIT` approval.
 
 ## Secrets
 

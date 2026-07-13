@@ -1205,8 +1205,7 @@ Resources:
           - {Name: !Ref UnhealthyTaskAlarm}
       BlueGreenDeploymentConfiguration:
         DeploymentReadyOption:
-          ActionOnTimeout: STOP_DEPLOYMENT
-          WaitTimeInMinutes: 30
+          ActionOnTimeout: CONTINUE_DEPLOYMENT
         TerminateBlueInstancesOnDeploymentSuccess:
           Action: TERMINATE
           TerminationWaitTimeInMinutes: 5
