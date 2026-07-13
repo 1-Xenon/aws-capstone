@@ -490,3 +490,13 @@ def test_live_evidence_proves_stack_dashboard_pipeline_audit_and_exact_approval(
         assert required in capture
     for required in ("TeamLeadApproval", "Approved", "EXPECTED_ACTIONS"):
         assert required in validator
+
+
+@pytest.mark.integration
+def test_controlled_drift_is_redetected_as_in_sync_after_repair():
+    drift = (ROOT / "scripts" / "drift-test.sh").read_text(encoding="utf-8")
+    capture = (ROOT / "scripts" / "capture-evidence.sh").read_text(encoding="utf-8")
+    assert drift.count("detect-stack-drift") >= 2
+    for required in ("post-repair", "IN_SYNC"):
+        assert required in drift
+        assert required in capture
