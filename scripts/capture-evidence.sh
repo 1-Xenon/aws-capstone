@@ -30,6 +30,9 @@ AWS_PROFILE="$profile" AWS_REGION="$region" STACK_NAME="$stack" scripts/drift-te
 .venv/bin/python scripts/text_to_image.py \
   "$out/drift/drift-result.txt" "$out/drift/drift-result.png" \
   "CloudFormation drift detection · controlled test"
+.venv/bin/python scripts/text_to_image.py \
+  "$out/drift/post-repair.txt" "$out/drift/post-repair.png" \
+  "CloudFormation drift repair · IN_SYNC"
 
 aws cloudformation describe-stacks --profile "$profile" --region "$region" \
   --stack-name "$stack" --output json > "$out/stack/describe-stack.json"
