@@ -31,6 +31,17 @@ for template in bootstrap.yaml certificate.yaml; do
   aws cloudformation validate-template --profile "$profile" --region "$region" \
     --template-body "file://infrastructure/cloudformation/$template" >/dev/null
 done
+validation_template="$(mktemp "${TMPDIR:-/tmp}/portal-validation.XXXXXX.json")"
+cleanup_validation_template() {
+  rm -f "$validation_template"
+}
+trap cleanup_validation_template EXIT
+.venv/bin/python scripts/render_validation_template.py \
+  infrastructure/cloudformation/portal.yaml "$validation_template"
+aws cloudformation validate-template --profile "$profile" --region "$region" \
+  --template-body "file://$validation_template" >/dev/null
+cleanup_validation_template
+trap - EXIT
 
 compatible="$(aws rds describe-orderable-db-instance-options \
   --profile "$profile" --region "$region" \
