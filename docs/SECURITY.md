@@ -14,7 +14,7 @@ incident process, vulnerability SLA, and authority to operate.
 |---|---|---|
 | Stolen user credentials | Cognito, optional TOTP MFA, HTTPS, short ALB session | Enforce MFA and organisational identity federation for real use |
 | User reads another profile/order | Service-number claim, route scoping, ownership tests | Add database row-level security for higher assurance |
-| User spoofs Officer role | ALB ES256 signature, signer ARN, Cognito client, expiry and subject verified; role derives only from the group claim; ECS reachable only from ALB | Rotate sessions and add organisational identity assurance for real use |
+| User spoofs Officer role | ALB identity token and Cognito access token signatures/issuers verified; role derives only from the access token's group claim; ECS reachable only from ALB | Rotate sessions and add organisational identity assurance for real use |
 | SQL injection | SQLAlchemy parameters, strict validators | Continue SAST and dependency scanning |
 | Secret disclosure | RDS-managed password, Secrets Manager injection, NoEcho parameter, `.gitignore`, least-privilege secret access | Rotate Safety key and app signing secret after evidence window |
 | Internet access to app/database | Public ALB only; no public IP for tasks/DB; isolated DB routes; SG + NACL | Restrict public ALB CIDR or add WAF for an organisational deployment |
@@ -44,12 +44,18 @@ the service does not support resource-level scoping; actions remain enumerated.
 
 ## ALB claim verification
 
-The task receives the exact ALB ARN and Cognito client ID from CloudFormation.
-For every production identity token, the application requires ES256, compares
-the token's `signer` and `client` headers, fetches the named public key only from
-the regional AWS ALB HTTPS endpoint, verifies its signature and expiry, and
-matches the signed subject to `x-amzn-oidc-identity`. Keys are bounded and cached;
-malformed, expired, wrongly signed, or wrongly issued tokens return HTTP 401.
+The task receives the exact ALB ARN, Cognito pool, and app-client IDs from
+CloudFormation. For every production identity token, the application requires
+ES256, compares the token's `signer` and `client` headers, fetches the named
+public key only from the regional AWS ALB HTTPS endpoint, verifies its signature
+and expiry, and matches the signed subject to `x-amzn-oidc-identity`.
+
+ALB user-info claims do not authoritatively carry Cognito group membership, so
+authorization separately verifies the forwarded Cognito access token with the
+pool's regional JWKS. It requires RS256, the exact issuer/client, `token_use` of
+`access`, expiry, and the same subject before reading `cognito:groups`. Both key
+sets are bounded and cached; malformed, expired, wrongly signed, or wrongly
+issued tokens return HTTP 401.
 The ALB security group permits HTTPS egress to Cognito's public token/user-info
 endpoints, while backend ingress remains restricted to the ALB security group.
 

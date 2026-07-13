@@ -33,4 +33,5 @@ class Config:
     AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-1")
     EXPECTED_ALB_ARN = os.getenv("EXPECTED_ALB_ARN", "")
     COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
+    COGNITO_USER_POOL_ID = os.getenv("COGNITO_USER_POOL_ID", "")
     DEMO_AUTH_ENABLED = os.getenv("DEMO_AUTH_ENABLED", "false").lower() == "true"

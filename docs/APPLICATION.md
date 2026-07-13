@@ -49,9 +49,11 @@ request. The application and audit event share the same database transaction.
 In production, the public listener authenticates with Cognito before forwarding.
 ECS only accepts the ALB security group. The application verifies the token's
 regional ES256 signature, expected ALB signer ARN, Cognito client ID, expiry,
-and subject before deriving `Officer` from `cognito:groups`; it ignores caller
-role headers. The Cognito `custom:service_number` claim binds portal ownership
-to the personnel record.
+and subject. It separately verifies the forwarded Cognito RS256 access token's
+pool issuer, app client, access-token use, expiry, and matching subject before
+deriving `Officer` from `cognito:groups`; it ignores caller role headers. The
+Cognito `custom:service_number` user-info attribute binds portal ownership to
+the personnel record.
 
 `DEMO_AUTH_ENABLED` is false by default and explicitly false in CloudFormation.
 When enabled locally, the signed Flask session offers fixed synthetic User and
