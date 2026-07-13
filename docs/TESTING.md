@@ -8,10 +8,10 @@
 | US-02 leave | dates, reason, state, officer decision, ownership | persistence, audit, role denial, approval | submit, approve, invalid range |
 | US-03 orders | repository scoping via route policy | signed-in user sees only own order | soldier views assignment order |
 | AWS adapters | — | Moto Secrets Manager, SNS and Cognito | — |
-| Infrastructure/pipeline | — | 23 CloudFormation/evidence/container contract tests + `cfn-lint` | — |
+| Infrastructure/pipeline | — | 24 CloudFormation/evidence/container contract tests + `cfn-lint` | — |
 
-The current suite collects 66 tests: 23 unit, 14 application/AWS integration,
-23 infrastructure/evidence/container contracts, and six Gherkin scenarios
+The current suite collects 68 tests: 24 unit, 14 application/AWS integration,
+24 infrastructure/evidence/container contracts, and six Gherkin scenarios
 across two feature files. Pytest classifications can overlap where a BDD
 scenario exercises an application route. The suite exceeds the minima of five
 unit, five integration, three BDD, and 15 total tests.
@@ -30,7 +30,7 @@ safe production identity/database behavior:
 3. `test(RED): require safe production secret and role handling` precedes
    `security(GREEN): derive production identity and database config safely`.
 
-A deployment-readiness audit then added nineteen more RED/GREEN pairs before
+A deployment-readiness audit then added twenty more RED/GREEN pairs before
 changing production behavior. They cover oversized-template packaging; ALB and
 Cognito token trust; observable database health; idempotent immutable image
 publication; CSRF and complete logout; private-tier NAT and blue-green test
@@ -39,9 +39,10 @@ preflight; retained-bucket cleanup; TLS-only evidence storage; scoped delivery
 IAM; separate bucket empty/delete phases; and authoritative approval,
 blue-green, target-health, alarm, and seven-stage evidence capture; correlated
 stack/dashboard/pipeline audit proof; post-repair `IN_SYNC` drift proof; and a
-real production-container build, non-root runtime and health smoke test.
+real production-container build, non-root runtime and health smoke test; and
+AWS-side validation of the oversized main template's complete resource graph.
 
-The repository therefore contains twenty-two explicit RED-to-GREEN pairs. Use
+The repository therefore contains twenty-three explicit RED-to-GREEN pairs. Use
 `git log --oneline --grep='(RED)'` and the corresponding `'(GREEN)'` query to
 inspect the chronology.
 

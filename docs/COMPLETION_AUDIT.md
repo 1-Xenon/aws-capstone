@@ -11,6 +11,7 @@ run proves that it deployed and operated successfully.
 |---|---|
 | **PROVEN — local** | The committed artefact was inspected directly and, where objectively testable, by an automated local gate. |
 | **PROVEN — GitHub** | Current external repository state was queried and verified. |
+| **PROVEN — AWS read-only** | An AWS API accepted the artefact without creating or changing a resource. |
 | **READY — live proof required** | The implementation and capture automation exist, but no real AWS result is claimed. |
 | **OWNER-DEFERRED** | The owner explicitly postponed a human-supplied item. |
 
@@ -33,13 +34,14 @@ run proves that it deployed and operated successfully.
 | Specification requirement | Implementation and proof path | Status |
 |---|---|---|
 | Editable AWS architecture diagram | diagrams.net source plus SVG export, both parsed by the verifier | **PROVEN — local** |
-| VPC, subnets, routes, NACLs and security groups | `portal.yaml` and 23 infrastructure contracts | **PROVEN — local** |
+| VPC, subnets, routes, NACLs and security groups | `portal.yaml` and 24 infrastructure contracts | **PROVEN — local** |
 | ECS on EC2 with Auto Scaling | ECS capacity provider, minimum-two ASG and service tasks across two AZs | **PROVEN — local** |
 | Private app and database tiers | No public task/database IPs; app NAT egress; isolated DB routes; SG-to-SG database access | **PROVEN — local** |
 | Multi-AZ encrypted PostgreSQL | RDS Multi-AZ, gp3, encryption, managed secret, deletion protection and final snapshot policy | **PROVEN — local** |
 | Least-privilege IAM in CloudFormation | Workload, instance, build, pipeline and CodeDeploy roles plus policy contract tests | **PROVEN — local** |
 | Dashboard and CPU/error/latency alarms | Dashboard plus four alarms; application emits error/latency EMF metrics | **PROVEN — local** |
 | Reliability, performance and cost controls | task/ASG scaling, health checks, t4g/gp3 selection, Spot mix, S3/ECR lifecycles | **PROVEN — local** |
+| CloudFormation service accepts the complete main resource graph | preflight renders equivalent 51,053-byte JSON, preserving all Parameters/Mappings/Resources/Outputs, then calls `ValidateTemplate` | **PROVEN — AWS read-only** |
 | Templates deploy successfully | `capture-evidence.sh` requires `CREATE_COMPLETE` or `UPDATE_COMPLETE` and renders stack evidence | **READY — live proof required** |
 | Dashboard is live | capture requires `cloudwatch get-dashboard` and renders dashboard JSON | **READY — live proof required** |
 | Controlled drift screenshot and repair | drift script requires `DRIFTED`, captures it, repairs, redetects and requires `IN_SYNC` | **READY — live proof required** |
@@ -48,14 +50,14 @@ run proves that it deployed and operated successfully.
 
 | Specification requirement | Authoritative evidence | Status |
 |---|---|---|
-| At least 15 tests | 66 collected tests | **PROVEN — local** |
-| At least five unit tests | 23 unit tests | **PROVEN — local** |
+| At least 15 tests | 68 collected tests | **PROVEN — local** |
+| At least five unit tests | 24 unit tests | **PROVEN — local** |
 | At least five integration tests with mocked AWS | 14 application/AWS integration tests; Moto and synthetic credentials isolate AWS | **PROVEN — local** |
 | At least three BDD scenarios over two Stage 1 stories | Six scenarios across two Gherkin feature files | **PROVEN — local** |
 | At least 80% application coverage | 84.15% branch-aware coverage; pytest fails below 80% | **PROVEN — local** |
 | HTML coverage report under reports | `reports/coverage-html/index.html` | **PROVEN — local** |
 | Black, Flake8 and pytest pre-commit hooks | `.pre-commit-config.yaml` plus repository Quality Gate | **PROVEN — local** |
-| Tests before implementation | 22 explicit `test(RED)` commits precede their paired `GREEN` commits | **PROVEN — GitHub** |
+| Tests before implementation | 23 explicit `test(RED)` commits precede their paired `GREEN` commits | **PROVEN — GitHub** |
 
 ## Stage 4 — seven-stage CI/CD
 

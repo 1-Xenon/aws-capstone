@@ -25,14 +25,16 @@ exist only after the owner authorises AWS spend.
 - [x] Multi-AZ encrypted RDS, minimum-two ASG/tasks and horizontal scaling
 - [x] CPU, error, latency and unhealthy-target alarms plus dashboard
 - [x] Mixed on-demand/Spot and S3/ECR lifecycle policies
-- [x] `cfn-lint` clean and 23 infrastructure/evidence/container contracts pass
+- [x] `cfn-lint` clean and 24 infrastructure/evidence/container contracts pass
+- [x] AWS `ValidateTemplate` accepts an equivalent size-bounded copy of the
+      complete main-template resource graph without creating resources
 - [ ] Deploy stack successfully during paid evidence window
 - [ ] Run controlled drift test and retain generated PNG/JSON evidence
 
 ## Stage 3 — verified locally
 
-- [x] 66 collected tests, exceeding all numeric minima
-- [x] 23 unit and 14 application/AWS integration tests
+- [x] 68 collected tests, exceeding all numeric minima
+- [x] 24 unit and 14 application/AWS integration tests
 - [x] Six BDD scenarios in two feature files traced to Stage 1
 - [x] All AWS integration calls mocked with Moto
 - [x] 84.15% branch-aware coverage with enforced 80% gate

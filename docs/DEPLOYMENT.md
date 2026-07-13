@@ -47,10 +47,15 @@ AWS_PROFILE=capstone-deployer scripts/preflight.sh
 
 It validates the non-root identity, protected GitHub branch, Docker daemon,
 CloudFormation syntax, regional RDS class/engine/storage combination, and
-CodeDeploy service/config availability. It contains no create, deploy, update,
-or delete operation. `scripts/deploy.sh` repeats it before its first provisioning
-call. If CodeDeploy returns `SubscriptionRequiredException`, enable that service
-for the AWS account/region and rerun; do not create partial infrastructure.
+CodeDeploy service/config availability. Because the main YAML exceeds the
+51,200-byte direct API limit, preflight renders temporary minified JSON that
+omits only optional top-level `Description`; a unit test proves every Parameter,
+Mapping, Resource and Output is identical before AWS `ValidateTemplate` accepts
+it. The temporary file is deleted, and no create, deploy, update, or delete
+operation is present. `scripts/deploy.sh` repeats preflight before its first
+provisioning call. If CodeDeploy returns `SubscriptionRequiredException`, enable
+that service for the AWS account/region and rerun; do not create partial
+infrastructure.
 
 ## Set runtime secrets locally
 
