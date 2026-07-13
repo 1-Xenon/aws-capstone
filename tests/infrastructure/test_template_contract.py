@@ -163,6 +163,29 @@ def test_artifacts_and_audit_logs_have_retention_controls(resources):
 
 
 @pytest.mark.integration
+def test_artifact_and_audit_buckets_deny_all_insecure_transport(resources):
+    policies = {
+        policy["Properties"]["Bucket"]["Ref"]: policy["Properties"]["PolicyDocument"]
+        for policy in resources_of_type(resources, "AWS::S3::BucketPolicy")
+        if isinstance(policy["Properties"].get("Bucket"), dict)
+        and "Ref" in policy["Properties"]["Bucket"]
+    }
+    for bucket in ("ArtifactBucket", "AuditBucket"):
+        assert bucket in policies
+        tls_denies = [
+            statement
+            for statement in policies[bucket]["Statement"]
+            if statement.get("Effect") == "Deny"
+            and statement.get("Action") == "s3:*"
+            and statement.get("Condition") == {"Bool": {"aws:SecureTransport": "false"}}
+        ]
+        assert len(tls_denies) == 1
+        resources_in_deny = tls_denies[0]["Resource"]
+        assert isinstance(resources_in_deny, list)
+        assert len(resources_in_deny) == 2
+
+
+@pytest.mark.integration
 def test_no_iam_policy_grants_all_actions(resources):
     for resource in resources.values():
         if resource.get("Type") not in {"AWS::IAM::Role", "AWS::IAM::Policy"}:
