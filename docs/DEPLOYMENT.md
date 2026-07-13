@@ -1,0 +1,143 @@
+# Deployment and DNS Runbook
+
+The owner requested zero AWS spend during the build. Do not run this procedure
+until a short paid evidence window has been approved. The scripts make no
+resources unless `CONFIRM_COSTS=YES` is explicit.
+
+## Prerequisites
+
+- AWS profile `capstone-deployer` resolves to the non-root deployment user;
+- region `ap-southeast-1`;
+- Docker Engine available and running;
+- Python virtual environment prepared with `uv sync --all-extras --frozen`;
+- GitHub repository is current and its `main` branch protected;
+- Cloudflare token limited to `Zone / DNS / Edit` for `xenon.build`;
+- Cloudflare zone ID `152cadf18d2360265584c5f506f3f533`;
+- Safety API key for the dependency-scanning CI stage;
+- approval inbox `nicholas.tanlh@gmail.com` accessible.
+
+Verify identity without exposing secrets:
+
+```bash
+AWS_PROFILE=capstone-deployer aws sts get-caller-identity
+```
+
+The ARN must end in `user/capstone-deployer`, never `:root`.
+
+## Local validation before costs
+
+```bash
+uv run black --check portal tests scripts
+uv run flake8 portal tests scripts
+uv run pytest
+uv run bandit --recursive portal --severity-level high --confidence-level high
+uv run cfn-lint infrastructure/cloudformation/*.yaml
+```
+
+Do not proceed unless every command succeeds.
+
+## Set runtime secrets locally
+
+Use hidden prompts so tokens do not enter shell history:
+
+```bash
+read -rsp 'Cloudflare token: ' CLOUDFLARE_API_TOKEN; echo
+export CLOUDFLARE_API_TOKEN
+read -rsp 'Safety API key: ' SAFETY_API_KEY; echo
+export SAFETY_API_KEY
+export AWS_PROFILE=capstone-deployer
+```
+
+## Provision
+
+```bash
+CONFIRM_COSTS=YES scripts/deploy.sh
+```
+
+The script performs these deterministic phases:
+
+1. verifies AWS identity and cost acknowledgement;
+2. deploys `bootstrap.yaml` for the immutable ECR repository and GitHub
+   connection;
+3. stops until the GitHub owner authorizes that connection in AWS Developer
+   Tools—this is a provider-required one-time human action;
+4. builds and pushes the exact Git commit as a bootstrap image;
+5. starts `certificate.yaml`, reads ACM’s validation CNAME, and upserts it in
+   Cloudflare through the zone-scoped API;
+6. deploys `portal.yaml` with IAM capability and secret-safe parameters;
+7. upserts the DNS-only `personnel.xenon.build` CNAME to the ALB;
+8. prints the remaining SNS confirmation and production approval actions.
+
+No resource is created manually in the AWS Console.
+
+## Complete required controls
+
+1. Confirm the SNS subscription email. Until confirmed, approval notification
+   delivery is not proven.
+2. In Cognito, provision synthetic demonstration users and assign `User` or
+   `Officer` groups. Set the `custom:service_number` claim to a matching
+   synthetic profile. For the capstone, never load real personnel data.
+3. Merge a tested change to protected `main` and observe the automatic pipeline.
+4. Review Build, security and integration reports.
+5. Approve the `Approval` action manually.
+6. Observe green target health, traffic shift, alarm checks, and Verify success.
+
+## Capture submission evidence
+
+```bash
+scripts/capture-evidence.sh
+```
+
+Review every JSON, table, and PNG under `evidence/live`. The controlled drift
+test opens unused ALB security-group port 9 to localhost, detects the drift, and
+removes it under a cleanup trap. The ALB has no port-9 listener, so no new
+application path is exposed.
+
+Also retain:
+
+- the SNS subscription confirmation;
+- the manual approval email and CodePipeline approval event;
+- the successful blue-green deployment state;
+- the rendered portal pages using synthetic User and Officer accounts.
+
+## Tear down immediately
+
+```bash
+CONFIRM_DESTROY=YES scripts/teardown.sh
+unset CLOUDFLARE_API_TOKEN SAFETY_API_KEY
+```
+
+The script disables deliberate RDS/ALB deletion protection, deletes the main
+stack, empties versioned retained buckets, deletes final demonstration snapshots,
+removes the retained ECR repository, and deletes certificate/bootstrap stacks.
+DNS records are harmless and free but may be removed in Cloudflare after review.
+
+Finally check AWS Billing, Cost Explorer, RDS, EC2, VPC, ELB, NAT Gateways,
+CodeBuild, CloudFormation, S3, ECR, and Secrets Manager for residual resources.
+
+## Common failures
+
+| Symptom | Cause / action |
+|---|---|
+| Script exits before provisioning | Set `CONFIRM_COSTS=YES` only after cost review |
+| Connection is `PENDING` | Authorize the generated GitHub connection once, rerun |
+| ACM waits | Verify Cloudflare token scope/zone and ensure validation CNAME is DNS-only |
+| ECS stack times out | Inspect task stopped reason, ECR image URI, DB secret access and `/ecs/...` logs |
+| SNS email absent | Confirm subscription and spam filtering; check endpoint parameter |
+| Security stage asks to authenticate | Verify Safety key secret and CodeBuild secret permission |
+| Teardown cannot delete | Run the script, not raw stack deletion; it disables protection and empties retained data |
+
+## CloudFormation deployment commands without wrapper
+
+The wrapper is authoritative because it resolves dependency ordering. For
+diagnosis, templates can be checked without creation:
+
+```bash
+aws cloudformation validate-template \
+  --profile capstone-deployer --region ap-southeast-1 \
+  --template-body file://infrastructure/cloudformation/portal.yaml
+```
+
+Do not hand-create a replacement resource to work around a failed stack. Fix the
+template or script, validate, and redeploy so drift remains meaningful.
+

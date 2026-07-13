@@ -1,0 +1,55 @@
+# Seven-Stage CI/CD Pipeline
+
+The `AWS::CodePipeline::Pipeline` is declared in CloudFormation. A GitHub
+CodeConnections source automatically runs on every update to protected `main`.
+
+| Order | Stage | Enforcement and evidence |
+|---|---|---|
+| 1 | Source | GitHub `1-Xenon/aws-capstone`, `main`, DetectChanges enabled |
+| 2 | Build | Install locked dependencies; Black; Flake8; all pytest with 80% floor; Docker build; immutable ECR push |
+| 3 | SecurityScan | Bandit HIGH/HIGH and Safety dependency scan; any non-zero exits fail |
+| 4 | IntegrationTest | Moto-backed AWS integration plus both BDD feature files |
+| 5 | Approval | Manual action publishes to SNS email before production; no exception path |
+| 6 | Deploy | CodeDeployToECS blue-green task set, authenticated test listener, linear traffic shift, alarm rollback |
+| 7 | Verify | HTTPS database health check and verification that at least three alarms exist and none is ALARM |
+
+## Artifact flow
+
+Build emits:
+
+- `imageDetail.json` with the immutable ECR image URI;
+- `taskdef.json`, sanitised from the running task definition with
+  `<IMAGE1_NAME>` for CodePipeline substitution;
+- `appspec.yaml` describing the `web:8080` target service;
+- JUnit and Cobertura reports in CodeBuild report groups.
+
+Security and integration stages preserve their JSON/text and JUnit evidence.
+
+## Zero downtime and rollback
+
+CodeDeploy creates green tasks before production traffic moves. The 8443 test
+listener is Cognito-authenticated. Traffic moves 10% per minute only after the
+replacement target is healthy. Error, latency, and unhealthy-target alarms can
+stop and roll back. Blue remains available for five minutes after success.
+
+## Secrets
+
+The source contains no credentials. The RDS password is AWS-managed. The Safety
+API key is a NoEcho deployment parameter stored in Secrets Manager and exposed
+to only the security project as a `SECRETS_MANAGER` variable. Application
+secrets are individual ECS secret fields, never plaintext environment values.
+
+## Audit trail
+
+- each CodeBuild project writes to its own 90-day CloudWatch log group;
+- EventBridge records every pipeline, stage and action state change for 365 days;
+- CloudTrail records management actions and S3 artifact data events with log
+  validation and seven-year lifecycle retention;
+- the manual approval email and CodePipeline event demonstrate the human gate.
+
+## One-time human actions
+
+AWS requires the GitHub connection owner to authorize the pending connection.
+SNS requires the recipient to confirm their email subscription. The rubric
+requires a person to approve production. The deployment script detects the
+pending connection and refuses to pretend those actions were automated.
