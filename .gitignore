@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.venv/
+
+# Test and build output (the required coverage report is explicitly retained)
+reports/junit.xml
+reports/coverage.xml
+reports/security/
+!reports/coverage-html/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+
+# Generated deployment/evidence working data
+.aws-sam/
+.artifacts/
+evidence/live/
+
