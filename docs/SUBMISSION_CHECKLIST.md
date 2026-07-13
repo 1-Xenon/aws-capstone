@@ -25,17 +25,17 @@ exist only after the owner authorises AWS spend.
 - [x] Multi-AZ encrypted RDS, minimum-two ASG/tasks and horizontal scaling
 - [x] CPU, error, latency and unhealthy-target alarms plus dashboard
 - [x] Mixed on-demand/Spot and S3/ECR lifecycle policies
-- [x] `cfn-lint` clean and 10 infrastructure contracts pass
+- [x] `cfn-lint` clean and 20 infrastructure contracts pass
 - [ ] Deploy stack successfully during paid evidence window
 - [ ] Run controlled drift test and retain generated PNG/JSON evidence
 
 ## Stage 3 — verified locally
 
-- [x] 40 collected tests, exceeding all numeric minima
-- [x] At least five unit and five integration tests
+- [x] 57 collected tests, exceeding all numeric minima
+- [x] 17 unit and 14 application/AWS integration tests
 - [x] Six BDD scenarios in two feature files traced to Stage 1
 - [x] All AWS integration calls mocked with Moto
-- [x] 86.33% branch-aware coverage with enforced 80% gate
+- [x] 84.15% branch-aware coverage with enforced 80% gate
 - [x] HTML coverage report committed under `reports/coverage-html`
 - [x] Black, Flake8 and pytest pre-commit hooks
 - [x] RED-before-GREEN Git history and raw reports retained
@@ -54,6 +54,11 @@ exist only after the owner authorises AWS spend.
 - [x] CodeBuild, pipeline state, CloudTrail and S3 audit logging
 - [x] GitHub `main` protection confirmed with strict `Quality Gate`, enforced
       for administrators; force-pushes and deletions disabled
+- [x] Read-only deployment preflight fails before provisioning when an account
+      or workstation prerequisite is unavailable
+- [ ] Enable CodeDeploy for account `952409747341` in `ap-southeast-1`
+      (the current preflight returns `SubscriptionRequiredException`)
+- [ ] Install and start Docker on the host used for the live deployment
 - [ ] Authorize generated GitHub AWS connection
 - [ ] Confirm SNS subscription
 - [ ] Execute and manually approve one production pipeline

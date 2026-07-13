@@ -40,15 +40,15 @@ verification evidence.
 
 ## Verified local status
 
-- 40 tests: 14 unit, 10 application/AWS integration, 10 infrastructure
+- 57 tests: 17 unit, 14 application/AWS integration, 20 infrastructure
   contract, and 6 executable BDD scenarios (pytest classification overlaps
   where a scenario exercises a route);
-- 86.33% branch-aware application coverage with an enforced 80% floor;
+- 84.15% branch-aware application coverage with an enforced 80% floor;
 - clean Black, Flake8, Bandit HIGH, and CloudFormation lint checks;
 - exactly six pages in the Stage 1 PDF;
 - valid diagrams.net XML, SVG exports, and PlantUML syntax;
-- three explicit `[RED]` commits preceding their corresponding `[GREEN]`
-  implementations.
+- nineteen explicit `RED` commits preceding their corresponding `GREEN`
+  implementations, including the post-build deployment and security audit.
 
 Live AWS deployment is intentionally not claimed: the owner set a zero-dollar
 build constraint and will open a short evidence window later. The deployment
@@ -82,13 +82,16 @@ The full suite regenerates `reports/coverage-html/index.html` and fails below
 
 ## Deployment summary
 
-Deployment is opt-in and requires Docker, the configured AWS profile, a scoped
-Cloudflare token, and a Safety API key:
+Deployment is opt-in and requires Docker, an AWS account with CodeDeploy
+enabled in `ap-southeast-1`, the configured AWS profile, a scoped Cloudflare
+token, and a Safety API key. A read-only preflight runs before provisioning and
+fails without creating resources when a prerequisite is unavailable:
 
 ```bash
 export AWS_PROFILE=capstone-deployer
 export CLOUDFLARE_API_TOKEN='set-locally-never-commit'
 export SAFETY_API_KEY='set-locally-never-commit'
+scripts/preflight.sh
 CONFIRM_COSTS=YES scripts/deploy.sh
 ```
 

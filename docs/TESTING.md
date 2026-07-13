@@ -8,27 +8,40 @@
 | US-02 leave | dates, reason, state, officer decision, ownership | persistence, audit, role denial, approval | submit, approve, invalid range |
 | US-03 orders | repository scoping via route policy | signed-in user sees only own order | soldier views assignment order |
 | AWS adapters | — | Moto Secrets Manager, SNS and Cognito | — |
-| Infrastructure/pipeline | — | 10 CloudFormation contract tests + `cfn-lint` | — |
+| Infrastructure/pipeline | — | 20 CloudFormation contract tests + `cfn-lint` | — |
 
-The current suite collects 40 tests and six Gherkin scenarios across two feature
-files. It exceeds the minima of five unit, five integration, three BDD, and 15
-total tests.
+The current suite collects 57 tests: 17 unit, 14 application/AWS integration,
+20 infrastructure contracts, and six Gherkin scenarios across two feature
+files. Pytest classifications can overlap where a BDD scenario exercises an
+application route. The suite exceeds the minima of five unit, five integration,
+three BDD, and 15 total tests.
 
 ## TDD history
 
 The Git history is the authoritative chronology:
 
-1. `test(RED): define portal behavior before implementation` records a failing
-   import before any `portal/` package exists.
-2. `feat(GREEN): implement tested personnel portal` makes those 26 tests pass.
-3. `test(RED): define infrastructure and pipeline contracts` records missing
-   CloudFormation and buildspec failures.
-4. `infra(GREEN): implement validated secure AWS delivery platform` makes all
-   ten contracts and `cfn-lint` pass.
-5. `test(RED): require safe production secret and role handling` records the
-   missing production configuration behavior.
-6. `security(GREEN): derive production identity and database config safely`
-   satisfies it.
+The first three pairs establish the application, infrastructure/pipeline, and
+safe production identity/database behavior:
+
+1. `test(RED): define portal behavior before implementation` precedes
+   `feat(GREEN): implement tested personnel portal`.
+2. `test(RED): define infrastructure and pipeline contracts` precedes
+   `infra(GREEN): implement validated secure AWS delivery platform`.
+3. `test(RED): require safe production secret and role handling` precedes
+   `security(GREEN): derive production identity and database config safely`.
+
+A deployment-readiness audit then added sixteen more RED/GREEN pairs before
+changing production behavior. They cover oversized-template packaging; ALB and
+Cognito token trust; observable database health; idempotent immutable image
+publication; CSRF and complete logout; private-tier NAT and blue-green test
+listener NACL paths; the single production approval path; zero-resource
+preflight; retained-bucket cleanup; TLS-only evidence storage; scoped delivery
+IAM; separate bucket empty/delete phases; and authoritative approval,
+blue-green, target-health, alarm, and seven-stage evidence capture.
+
+The repository therefore contains nineteen explicit RED-to-GREEN pairs. Use
+`git log --oneline --grep='(RED)'` and the corresponding `'(GREEN)'` query to
+inspect the chronology.
 
 Raw outputs are retained under `reports/tdd/`. No production code was committed
 between a RED contract and its corresponding GREEN implementation.
@@ -42,7 +55,7 @@ from Python parsing, writes terminal/XML/HTML reports, and fails below 80%:
 uv run pytest
 ```
 
-Verified result: **86.33%**. The submission report is
+Verified result: **84.15%**. The submission report is
 `reports/coverage-html/index.html`. Pipeline `Build` enforces the same floor;
 coverage cannot silently regress.
 
