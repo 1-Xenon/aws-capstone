@@ -74,7 +74,8 @@ environments. No credentials are logged.
 ## Operational behavior
 
 - `/health` performs a database round trip and is used by the container and ALB.
-- Each request emits latency and server-error EMF metrics.
+- Each request emits latency and server-error EMF as one raw JSON stdout event,
+  suitable for metric extraction by the ECS `awslogs` stream.
 - Security response headers deny framing and MIME sniffing and establish a
   same-origin Content Security Policy.
 - Gunicorn runs two workers with four threads each as a conservative starting

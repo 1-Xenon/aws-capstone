@@ -57,7 +57,7 @@ artefact or command that must exist before the project is complete.
 | SNS manual approval before production | Approval action wired to the SNS topic |
 | ECS/CodeDeploy blue-green zero-downtime deployment | two target groups, test listener, AppSpec, task definition and deployment group |
 | Secrets Manager and no hard-coded credentials | RDS managed secret and ECS secret injection; secret-scanning check |
-| Post-deploy alarm verification | `buildspecs/post-deploy.yml` and `scripts/verify-alarms.sh` |
+| Post-deploy health and alarm verification | `buildspecs/post-deploy.yml`, `scripts/verify-deployment.sh`, and `scripts/verify-alarms.sh` |
 | CloudWatch audit logs | CodeBuild log configuration, ECS logs and CloudTrail trail |
 
 ## Evidence states
@@ -67,4 +67,3 @@ artefact or command that must exist before the project is complete.
   the zero-cost constraint prohibits claiming that a live stack exists.
 - Scripts fail loudly when required live evidence is unavailable, so placeholders
   cannot be mistaken for proof.
-

@@ -11,7 +11,7 @@ CodeConnections source automatically runs on every update to protected `main`.
 | 4 | IntegrationTest | Moto-backed AWS integration plus both BDD feature files |
 | 5 | Approval | Manual action publishes to SNS email before production; no exception path |
 | 6 | Deploy | CodeDeployToECS blue-green task set, authenticated test listener, linear traffic shift, alarm rollback |
-| 7 | Verify | HTTPS database health check and verification that at least three alarms exist and none is ALARM |
+| 7 | Verify | Wait for ECS stability; resolve the production listener's active target group; require at least two healthy database-backed `/health` targets; require at least three alarms, all with data and none in ALARM |
 
 ## Artifact flow
 
@@ -24,6 +24,8 @@ Build emits:
 - JUnit and Cobertura reports in CodeBuild report groups.
 
 Security and integration stages preserve their JSON/text and JUnit evidence.
+The Verify stage preserves service, listener, target-health, and alarm JSON under
+`evidence/live/post-deploy` for the live evidence bundle.
 
 ## Zero downtime and rollback
 

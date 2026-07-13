@@ -29,5 +29,15 @@ if (( bad > 0 )); then
   exit 1
 fi
 
-printf 'Verified %s alarms; none are in ALARM state\n' "$count"
+insufficient="$(aws cloudwatch describe-alarms \
+  --alarm-name-prefix "$prefix" \
+  --state-value INSUFFICIENT_DATA \
+  --query 'length(MetricAlarms)' \
+  --output text)"
 
+if (( insufficient > 0 )); then
+  printf '%s alarm(s) have insufficient data\n' "$insufficient" >&2
+  exit 1
+fi
+
+printf 'Verified %s alarms; all have data and none are in ALARM state\n' "$count"
