@@ -44,6 +44,10 @@ if aws cloudformation describe-stacks --profile "$profile" --region "$region" \
 
   .venv/bin/python scripts/empty_versioned_bucket.py "$profile" "$region" "$artifact_bucket"
   .venv/bin/python scripts/empty_versioned_bucket.py "$profile" "$region" "$audit_bucket"
+  aws s3api delete-bucket --profile "$profile" --region "$region" \
+    --bucket "$artifact_bucket"
+  aws s3api delete-bucket --profile "$profile" --region "$region" \
+    --bucket "$audit_bucket"
 
   snapshots="$(aws rds describe-db-snapshots --profile "$profile" --region "$region" \
     --db-instance-identifier "$database" --snapshot-type manual \
