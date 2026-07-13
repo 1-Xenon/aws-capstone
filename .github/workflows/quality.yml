@@ -39,3 +39,5 @@ jobs:
           uv sync --all-extras --frozen
       - name: Verify all locally provable deliverables
         run: scripts/verify-deliverables.sh
+      - name: Verify production container
+        run: scripts/verify-container.sh
