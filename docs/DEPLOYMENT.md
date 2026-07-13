@@ -81,7 +81,9 @@ No resource is created manually in the AWS Console.
    synthetic profile. For the capstone, never load real personnel data.
 3. Merge a tested change to protected `main` and observe the automatic pipeline.
 4. Review Build, security and integration reports.
-5. Approve the `Approval` action manually.
+5. Approve the Stage 5 `Approval` action manually. This is the sole production
+   approval; the subsequent CodeDeploy traffic shift proceeds automatically
+   once the healthy green task set is ready.
 6. Observe green target health, traffic shift, alarm checks, and Verify success.
 
 ## Capture submission evidence
