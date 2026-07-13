@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Delete all versions and markers from a retained evidence bucket."""
+"""Empty all versions and markers so the caller can delete a retained bucket."""
 
 from __future__ import annotations
 
@@ -14,8 +14,7 @@ def empty(profile: str, region: str, bucket: str) -> None:
     target = resource.Bucket(bucket)
     target.object_versions.delete()
     target.objects.delete()
-    target.delete()
-    print(f"Deleted retained bucket {bucket}")
+    print(f"Emptied retained bucket {bucket}")
 
 
 if __name__ == "__main__":
