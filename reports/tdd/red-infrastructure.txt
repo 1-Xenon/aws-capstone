@@ -1,0 +1,294 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.6.0
+rootdir: /home/cds/projects/aws-capstone
+configfile: pyproject.toml
+plugins: bdd-8.1.0, cov-6.3.0, anyio-4.14.2
+collected 10 items
+
+tests/infrastructure/test_template_contract.py EEEEEEEEFE                [100%]
+
+==================================== ERRORS ====================================
+____ ERROR at setup of test_network_has_two_az_three_tier_subnets_and_nacls ____
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+___ ERROR at setup of test_ecs_capacity_is_backed_by_resilient_auto_scaling ____
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+______ ERROR at setup of test_database_is_encrypted_private_and_multi_az _______
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+__ ERROR at setup of test_monitoring_has_dashboard_and_three_required_alarms ___
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_______ ERROR at setup of test_pipeline_has_all_required_stages_in_order _______
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+________ ERROR at setup of test_pipeline_uses_codedeploy_ecs_blue_green ________
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+___ ERROR at setup of test_artifacts_and_audit_logs_have_retention_controls ____
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+___________ ERROR at setup of test_no_iam_policy_grants_all_actions ____________
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ ERROR at setup of test_container_receives_database_secret_not_plaintext_password _
+
+    @pytest.fixture(scope="module")
+    def template():
+>       with TEMPLATE.open(encoding="utf-8") as stream:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/infrastructure/cloudformation/portal.yaml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+=================================== FAILURES ===================================
+______________ test_buildspecs_cover_every_pipeline_quality_gate _______________
+
+    @pytest.mark.integration
+    def test_buildspecs_cover_every_pipeline_quality_gate():
+        expected = {
+            "build.yml": ("black --check", "flake8", "pytest", "cov-fail-under=80"),
+            "security.yml": ("bandit", "safety", "severity-level high"),
+            "integration.yml": ("pytest", "tests/integration", "tests/bdd"),
+            "post-deploy.yml": ("verify-alarms.sh",),
+        }
+        for filename, required in expected.items():
+>           contents = (ROOT / "buildspecs" / filename).read_text(encoding="utf-8")
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/infrastructure/test_template_contract.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/pathlib.py:1029: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/home/cds/projects/aws-capstone/buildspecs/build.yml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/home/cds/projects/aws-capstone/buildspecs/build.yml'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/infrastructure/test_template_contract.py::test_buildspecs_cover_every_pipeline_quality_gate
+ERROR tests/infrastructure/test_template_contract.py::test_network_has_two_az_three_tier_subnets_and_nacls
+ERROR tests/infrastructure/test_template_contract.py::test_ecs_capacity_is_backed_by_resilient_auto_scaling
+ERROR tests/infrastructure/test_template_contract.py::test_database_is_encrypted_private_and_multi_az
+ERROR tests/infrastructure/test_template_contract.py::test_monitoring_has_dashboard_and_three_required_alarms
+ERROR tests/infrastructure/test_template_contract.py::test_pipeline_has_all_required_stages_in_order
+ERROR tests/infrastructure/test_template_contract.py::test_pipeline_uses_codedeploy_ecs_blue_green
+ERROR tests/infrastructure/test_template_contract.py::test_artifacts_and_audit_logs_have_retention_controls
+ERROR tests/infrastructure/test_template_contract.py::test_no_iam_policy_grants_all_actions
+ERROR tests/infrastructure/test_template_contract.py::test_container_receives_database_secret_not_plaintext_password
+========================= 1 failed, 9 errors in 0.22s ==========================

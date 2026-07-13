@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+
+ROOT = Path(__file__).parents[2]
+TEMPLATE = ROOT / "infrastructure" / "cloudformation" / "portal.yaml"
+
+
+class CloudFormationLoader(yaml.SafeLoader):
+    pass
+
+
+def intrinsic(loader, tag_suffix, node):
+    if isinstance(node, yaml.ScalarNode):
+        value = loader.construct_scalar(node)
+    elif isinstance(node, yaml.SequenceNode):
+        value = loader.construct_sequence(node)
+    else:
+        value = loader.construct_mapping(node)
+    return {tag_suffix: value}
+
+
+CloudFormationLoader.add_multi_constructor("!", intrinsic)
+
+
+@pytest.fixture(scope="module")
+def template():
+    with TEMPLATE.open(encoding="utf-8") as stream:
+        return yaml.load(stream, Loader=CloudFormationLoader)
+
+
+@pytest.fixture(scope="module")
+def resources(template):
+    return template["Resources"]
+
+
+def resources_of_type(resources, resource_type):
+    return [
+        resource
+        for resource in resources.values()
+        if resource.get("Type") == resource_type
+    ]
+
+
+@pytest.mark.integration
+def test_network_has_two_az_three_tier_subnets_and_nacls(resources):
+    assert len(resources_of_type(resources, "AWS::EC2::Subnet")) >= 6
+    assert len(resources_of_type(resources, "AWS::EC2::NetworkAcl")) == 3
+    assert len(resources_of_type(resources, "AWS::EC2::NatGateway")) == 2
+
+
+@pytest.mark.integration
+def test_ecs_capacity_is_backed_by_resilient_auto_scaling(resources):
+    groups = resources_of_type(resources, "AWS::AutoScaling::AutoScalingGroup")
+    assert len(groups) == 1
+    assert int(groups[0]["Properties"]["MinSize"]) >= 2
+    assert resources_of_type(resources, "AWS::ECS::CapacityProvider")
+    service = resources_of_type(resources, "AWS::ECS::Service")[0]
+    assert service["Properties"]["DeploymentController"]["Type"] == "CODE_DEPLOY"
+    assert int(service["Properties"]["DesiredCount"]) >= 2
+
+
+@pytest.mark.integration
+def test_database_is_encrypted_private_and_multi_az(resources):
+    database = resources_of_type(resources, "AWS::RDS::DBInstance")[0]["Properties"]
+    assert database["MultiAZ"] is True
+    assert database["StorageEncrypted"] is True
+    assert database["DeletionProtection"] is True
+    assert "MasterUserPassword" not in database
+    assert resources_of_type(resources, "AWS::RDS::DBSubnetGroup")
+
+
+@pytest.mark.integration
+def test_monitoring_has_dashboard_and_three_required_alarms(resources):
+    assert resources_of_type(resources, "AWS::CloudWatch::Dashboard")
+    alarms = resources_of_type(resources, "AWS::CloudWatch::Alarm")
+    metrics = {alarm["Properties"]["MetricName"] for alarm in alarms}
+    assert {"CPUUtilization", "ErrorCount", "Latency"} <= metrics
+
+
+@pytest.mark.integration
+def test_pipeline_has_all_required_stages_in_order(resources):
+    pipeline = resources_of_type(resources, "AWS::CodePipeline::Pipeline")[0]
+    stages = [stage["Name"] for stage in pipeline["Properties"]["Stages"]]
+    assert stages == [
+        "Source",
+        "Build",
+        "SecurityScan",
+        "IntegrationTest",
+        "Approval",
+        "Deploy",
+        "Verify",
+    ]
+    approval = pipeline["Properties"]["Stages"][4]["Actions"][0]
+    assert approval["ActionTypeId"]["Category"] == "Approval"
+    assert "NotificationArn" in approval["Configuration"]
+
+
+@pytest.mark.integration
+def test_pipeline_uses_codedeploy_ecs_blue_green(resources):
+    assert resources_of_type(resources, "AWS::CodeDeploy::Application")
+    assert resources_of_type(resources, "AWS::CodeDeploy::DeploymentGroup")
+    pipeline = resources_of_type(resources, "AWS::CodePipeline::Pipeline")[0]
+    deploy = pipeline["Properties"]["Stages"][5]["Actions"][0]
+    assert deploy["ActionTypeId"]["Provider"] == "CodeDeployToECS"
+    assert len(resources_of_type(resources, "AWS::ElasticLoadBalancingV2::TargetGroup")) == 2
+
+
+@pytest.mark.integration
+def test_artifacts_and_audit_logs_have_retention_controls(resources):
+    buckets = resources_of_type(resources, "AWS::S3::Bucket")
+    assert buckets
+    assert all("LifecycleConfiguration" in bucket["Properties"] for bucket in buckets)
+    assert resources_of_type(resources, "AWS::CloudTrail::Trail")
+
+
+@pytest.mark.integration
+def test_no_iam_policy_grants_all_actions(resources):
+    for resource in resources.values():
+        if resource.get("Type") not in {"AWS::IAM::Role", "AWS::IAM::Policy"}:
+            continue
+        text = yaml.safe_dump(resource)
+        assert "Action: '*'" not in text
+        assert 'Action: "*"' not in text
+
+
+@pytest.mark.integration
+def test_buildspecs_cover_every_pipeline_quality_gate():
+    expected = {
+        "build.yml": ("black --check", "flake8", "pytest", "cov-fail-under=80"),
+        "security.yml": ("bandit", "safety", "severity-level high"),
+        "integration.yml": ("pytest", "tests/integration", "tests/bdd"),
+        "post-deploy.yml": ("verify-alarms.sh",),
+    }
+    for filename, required in expected.items():
+        contents = (ROOT / "buildspecs" / filename).read_text(encoding="utf-8")
+        for marker in required:
+            assert marker in contents
+
+
+@pytest.mark.integration
+def test_container_receives_database_secret_not_plaintext_password(resources):
+    task = resources_of_type(resources, "AWS::ECS::TaskDefinition")[0]
+    container = task["Properties"]["ContainerDefinitions"][0]
+    names = {entry["Name"] for entry in container["Secrets"]}
+    assert {"DATABASE_USERNAME", "DATABASE_PASSWORD"} <= names
+    environment_names = {entry["Name"] for entry in container["Environment"]}
+    assert "DATABASE_PASSWORD" not in environment_names
+
