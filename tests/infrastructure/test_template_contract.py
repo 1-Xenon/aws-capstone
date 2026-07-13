@@ -232,6 +232,36 @@ def test_main_template_is_uploaded_for_cloudformation_size_limit():
 
 
 @pytest.mark.integration
+def test_deployment_runs_non_mutating_preflight_before_provisioning():
+    deploy = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    assert "scripts/preflight.sh" in deploy
+    assert deploy.index("scripts/preflight.sh") < deploy.index(
+        "aws cloudformation deploy"
+    )
+
+    preflight_path = ROOT / "scripts" / "preflight.sh"
+    assert preflight_path.is_file()
+    preflight = preflight_path.read_text(encoding="utf-8")
+    for required in (
+        "aws sts get-caller-identity",
+        "scripts/verify-github.sh",
+        "docker info",
+        "cloudformation validate-template",
+        "rds describe-orderable-db-instance-options",
+        "deploy get-deployment-config",
+        "cfn-lint",
+    ):
+        assert required in preflight
+    for prohibited in (
+        "cloudformation deploy",
+        "cloudformation create-stack",
+        "ecr create-repository",
+        "deploy create-application",
+    ):
+        assert prohibited not in preflight
+
+
+@pytest.mark.integration
 def test_alb_can_reach_cognito_and_tasks_receive_verifier_identity(resources):
     alb = resources["AlbSecurityGroup"]["Properties"]
     assert any(
