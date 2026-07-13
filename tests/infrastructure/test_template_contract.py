@@ -524,3 +524,17 @@ def test_protected_quality_gate_builds_and_smoke_tests_production_container():
         "trap cleanup EXIT",
     ):
         assert required in verifier
+
+
+@pytest.mark.integration
+def test_zero_resource_preflight_uses_aws_to_validate_the_main_template():
+    preflight = (ROOT / "scripts" / "preflight.sh").read_text(encoding="utf-8")
+    assert "render_validation_template.py" in preflight
+    assert "portal-validation" in preflight
+    assert preflight.count("cloudformation validate-template") >= 2
+
+    renderer = ROOT / "scripts" / "render_validation_template.py"
+    assert renderer.is_file()
+    source = renderer.read_text(encoding="utf-8")
+    for required in ("51200", "cfnlint.decode", "Description"):
+        assert required in source
