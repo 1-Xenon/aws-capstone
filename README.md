@@ -42,17 +42,19 @@ live AWS run.
 
 ## Verified local status
 
-- 66 tests: 23 unit, 14 application/AWS integration, 23 infrastructure
+- 68 tests: 24 unit, 14 application/AWS integration, 24 infrastructure
   contract, and 6 executable BDD scenarios (pytest classification overlaps
   where a scenario exercises a route);
 - 84.15% branch-aware application coverage with an enforced 80% floor;
 - clean Black, Flake8, Bandit HIGH, and CloudFormation lint checks;
 - exactly six pages in the Stage 1 PDF;
 - valid diagrams.net XML, SVG exports, and PlantUML syntax;
-- twenty-two explicit `RED` commits preceding their corresponding `GREEN`
+- twenty-three explicit `RED` commits preceding their corresponding `GREEN`
   implementations, including the post-build deployment and security audit.
 - a production-image build and non-root `/health` smoke test in the protected
   GitHub Quality Gate.
+- AWS CloudFormation API validation of the complete oversized main-template
+  resource graph without creating a stack or staging object.
 
 Live AWS deployment is intentionally not claimed: the owner set a zero-dollar
 build constraint and will open a short evidence window later. The deployment

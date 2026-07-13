@@ -22,7 +22,7 @@ artefact or command that must exist before the project is complete.
 | Requirement | Planned evidence |
 |---|---|
 | Editable AWS architecture diagram | `docs/diagrams/aws-architecture.drawio` and exported SVG |
-| VPC, multi-AZ subnets, route tables and NACLs | `infrastructure/cloudformation/portal.yaml`, `cfn-lint` |
+| VPC, multi-AZ subnets, route tables and NACLs | `portal.yaml`, `cfn-lint`, contract tests, and read-only AWS `ValidateTemplate` via preflight |
 | ALB, ECS on EC2 capacity provider and Auto Scaling group | CloudFormation resources and template contract tests |
 | Private application and database tiers | routing and security-group assertions in `tests/infrastructure/` |
 | Multi-AZ PostgreSQL RDS | `AWS::RDS::DBInstance.MultiAZ: true` and contract test |
