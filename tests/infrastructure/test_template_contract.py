@@ -189,3 +189,70 @@ def test_main_template_is_uploaded_for_cloudformation_size_limit():
         'empty_versioned_bucket.py "$profile" "$region" "$deployment_bucket"'
         in teardown
     )
+
+
+@pytest.mark.integration
+def test_alb_can_reach_cognito_and_tasks_receive_verifier_identity(resources):
+    alb = resources["AlbSecurityGroup"]["Properties"]
+    assert any(
+        rule.get("IpProtocol") == "tcp"
+        and rule.get("FromPort") == 443
+        and rule.get("ToPort") == 443
+        and rule.get("CidrIp") == "0.0.0.0/0"
+        for rule in alb["SecurityGroupEgress"]
+    )
+
+    task = resources["TaskDefinition"]["Properties"]["ContainerDefinitions"][0]
+    environment_names = {item["Name"] for item in task["Environment"]}
+    assert {"EXPECTED_ALB_ARN", "COGNITO_CLIENT_ID"} <= environment_names
+
+
+@pytest.mark.integration
+def test_pipeline_and_build_roles_cover_runtime_delivery_actions(resources):
+    pipeline_policy = resources["PipelineRole"]["Properties"]["Policies"][0][
+        "PolicyDocument"
+    ]
+    pipeline_actions = {
+        action
+        for statement in pipeline_policy["Statement"]
+        for action in (
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+    }
+    assert "ecs:RegisterTaskDefinition" in pipeline_actions
+
+    build_policy = resources["CodeBuildRole"]["Properties"]["Policies"][0][
+        "PolicyDocument"
+    ]
+    build_actions = {
+        action
+        for statement in build_policy["Statement"]
+        for action in (
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+    }
+    assert {
+        "codebuild:CreateReportGroup",
+        "codebuild:CreateReport",
+        "codebuild:UpdateReport",
+        "codebuild:BatchPutTestCases",
+        "codebuild:BatchPutCodeCoverages",
+    } <= build_actions
+
+    deploy_policy = resources["CodeDeployRole"]["Properties"]["Policies"][0][
+        "PolicyDocument"
+    ]
+    deploy_actions = {
+        action
+        for statement in deploy_policy["Statement"]
+        for action in (
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+    }
+    assert {"s3:GetObject", "s3:GetObjectVersion"} <= deploy_actions
