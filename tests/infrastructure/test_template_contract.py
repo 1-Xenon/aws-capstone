@@ -60,6 +60,19 @@ def test_network_has_two_az_three_tier_subnets_and_nacls(resources):
 
 
 @pytest.mark.integration
+def test_private_app_nacl_allows_nat_https_return_traffic(resources):
+    entries = resources_of_type(resources, "AWS::EC2::NetworkAclEntry")
+    assert any(
+        entry["Properties"].get("NetworkAclId") == {"Ref": "AppNetworkAcl"}
+        and entry["Properties"].get("Egress", False) is False
+        and entry["Properties"].get("Protocol") == 6
+        and entry["Properties"].get("CidrBlock") == "0.0.0.0/0"
+        and entry["Properties"].get("PortRange") == {"From": 1024, "To": 65535}
+        for entry in entries
+    )
+
+
+@pytest.mark.integration
 def test_ecs_capacity_is_backed_by_resilient_auto_scaling(resources):
     groups = resources_of_type(resources, "AWS::AutoScaling::AutoScalingGroup")
     assert len(groups) == 1
