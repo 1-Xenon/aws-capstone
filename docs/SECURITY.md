@@ -18,6 +18,7 @@ incident process, vulnerability SLA, and authority to operate.
 | Cross-site request submits a mutation | Global CSRF validation and per-form session token on every POST; secure, HTTP-only, SameSite session cookie | Preserve origin controls if a separate frontend is introduced |
 | SQL injection | SQLAlchemy parameters, strict validators | Continue SAST and dependency scanning |
 | Secret disclosure | RDS-managed password, Secrets Manager injection, NoEcho parameter, `.gitignore`, least-privilege secret access | Rotate Safety key and app signing secret after evidence window |
+| Artifact or audit data intercepted | S3 bucket/object operations deny non-TLS transport; encryption, versioning, and public-access blocks are mandatory | Use customer-managed KMS keys for an accredited environment |
 | Internet access to app/database | Public ALB only; no public IP for tasks/DB; isolated DB routes; SG + NACL | Restrict public ALB CIDR or add WAF for an organisational deployment |
 | Malicious dependency/code | Protected branch, required CI, Bandit HIGH gate, Safety, immutable ECR tags and scan-on-push | Pin remediation SLAs and add SBOM/signing in production |
 | Destructive operator action | Manual production approval, RDS/ALB deletion protection, backups, CloudTrail | Use separate deployment roles and multi-person approval in GCC |
