@@ -440,3 +440,29 @@ def test_post_deploy_verifies_active_targets_and_database_health(resources):
 
     alarm_verifier = (ROOT / "scripts" / "verify-alarms.sh").read_text(encoding="utf-8")
     assert "--state-value INSUFFICIENT_DATA" in alarm_verifier
+
+
+@pytest.mark.integration
+def test_live_evidence_captures_approval_subscription_and_blue_green():
+    template = load_template(TEMPLATE)
+    expected_outputs = {
+        "EcsClusterName",
+        "EcsServiceName",
+        "ProductionListenerArn",
+        "CodeDeployApplicationName",
+        "CodeDeployDeploymentGroupName",
+        "ApprovalTopicArn",
+    }
+    assert expected_outputs <= set(template["Outputs"])
+
+    capture = (ROOT / "scripts" / "capture-evidence.sh").read_text(encoding="utf-8")
+    for required in (
+        "verify-deployment.sh",
+        "deploy list-deployments",
+        "deploy get-deployment",
+        "cloudtrail lookup-events",
+        "PutApprovalResult",
+        "sns list-subscriptions-by-topic",
+        "PendingConfirmation",
+    ):
+        assert required in capture
