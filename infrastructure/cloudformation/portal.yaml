@@ -434,6 +434,7 @@ Resources:
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
       AllowedOAuthScopes: [openid, email, profile]
+      ReadAttributes: [email, name, "custom:service_number"]
       CallbackURLs: [!Sub "https://${DomainName}/oauth2/idpresponse"]
       LogoutURLs: [!Sub "https://${DomainName}/"]
       SupportedIdentityProviders: [COGNITO]
@@ -731,6 +732,7 @@ Resources:
             - {Name: DATABASE_NAME, Value: personnel}
             - {Name: EXPECTED_ALB_ARN, Value: !Ref ApplicationLoadBalancer}
             - {Name: COGNITO_CLIENT_ID, Value: !Ref UserPoolClient}
+            - {Name: COGNITO_USER_POOL_ID, Value: !Ref UserPool}
             - {Name: DEMO_AUTH_ENABLED, Value: "false"}
             - {Name: SEED_DEMO_DATA, Value: "true"}
           Secrets:

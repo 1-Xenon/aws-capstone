@@ -11,6 +11,7 @@ from flask import abort, current_app, g, redirect, request, session, url_for
 
 ALB_KEY_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 AWS_REGION = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d$")
+COGNITO_POOL_ID = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d_[A-Za-z0-9]+$")
 
 
 @lru_cache(maxsize=32)
@@ -25,6 +26,32 @@ def _fetch_alb_public_key(region: str, key_id: str) -> bytes:
     if not public_key or len(public_key) > 16_384:
         raise ValueError("Invalid ALB public key response")
     return public_key
+
+
+@lru_cache(maxsize=8)
+def _cognito_jwk_client(region: str, user_pool_id: str) -> jwt.PyJWKClient:
+    if (
+        not AWS_REGION.fullmatch(region)
+        or not COGNITO_POOL_ID.fullmatch(user_pool_id)
+        or not user_pool_id.startswith(f"{region}_")
+    ):
+        raise ValueError("Invalid Cognito key location")
+    issuer = f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
+    return jwt.PyJWKClient(
+        f"{issuer}/.well-known/jwks.json",
+        cache_keys=True,
+        cache_jwk_set=True,
+        lifespan=3600,
+        timeout=3,
+    )
+
+
+def _fetch_cognito_signing_key(region: str, user_pool_id: str, access_token: str):
+    return (
+        _cognito_jwk_client(region, user_pool_id)
+        .get_signing_key_from_jwt(access_token)
+        .key
+    )
 
 
 def _verified_alb_claims(encoded_claims: str) -> dict:
@@ -53,6 +80,35 @@ def _verified_alb_claims(encoded_claims: str) -> dict:
     return claims
 
 
+def _verified_cognito_access_claims(access_token: str) -> dict:
+    region = current_app.config.get("AWS_REGION")
+    user_pool_id = current_app.config.get("COGNITO_USER_POOL_ID")
+    expected_client = current_app.config.get("COGNITO_CLIENT_ID")
+    if not region or not user_pool_id or not expected_client:
+        abort(401)
+    issuer = f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
+    try:
+        signing_key = _fetch_cognito_signing_key(region, user_pool_id, access_token)
+        claims = jwt.decode(
+            access_token,
+            signing_key,
+            algorithms=["RS256"],
+            issuer=issuer,
+            options={
+                "verify_aud": False,
+                "require": ["exp", "iss", "sub", "token_use", "client_id"],
+            },
+        )
+        if (
+            claims.get("token_use") != "access"
+            or claims.get("client_id") != expected_client
+        ):
+            raise jwt.InvalidTokenError("Unexpected Cognito access token")
+    except (jwt.PyJWTError, OSError, TimeoutError, ValueError):
+        abort(401)
+    return claims
+
+
 def current_identity() -> dict | None:
     """Return the authenticated identity.
 
@@ -67,15 +123,19 @@ def current_identity() -> dict | None:
 
     subject = request.headers.get("x-amzn-oidc-identity")
     encoded_claims = request.headers.get("x-amzn-oidc-data")
-    if not subject or not encoded_claims:
+    access_token = request.headers.get("x-amzn-oidc-accesstoken")
+    if not subject and not encoded_claims and not access_token:
         return None
+    if not subject or not encoded_claims or not access_token:
+        abort(401)
 
     # The network boundary accepts only ALB traffic, and the application also
     # verifies the regional ES256 key, signer ARN, client ID, expiry and subject.
     claims = _verified_alb_claims(encoded_claims)
-    if claims.get("sub") and claims["sub"] != subject:
+    access_claims = _verified_cognito_access_claims(access_token)
+    if claims.get("sub") != subject or access_claims.get("sub") != subject:
         abort(401)
-    groups = claims.get("cognito:groups", [])
+    groups = access_claims.get("cognito:groups", [])
     if isinstance(groups, str):
         groups = [groups]
     role = "Officer" if "Officer" in groups else "User"
