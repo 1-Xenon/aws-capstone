@@ -1243,6 +1243,11 @@ Resources:
                 Action: [cloudwatch:DescribeAlarms]
                 Resource: "*"
               - Effect: Allow
+                Action:
+                  - elasticloadbalancing:DescribeListeners
+                  - elasticloadbalancing:DescribeTargetHealth
+                Resource: "*"
+              - Effect: Allow
                 Action: [secretsmanager:GetSecretValue]
                 Resource:
                   - !GetAtt Database.MasterUserSecret.SecretArn
@@ -1363,7 +1368,9 @@ Resources:
         PrivilegedMode: false
         EnvironmentVariables:
           - {Name: ALARM_PREFIX, Value: !Sub "${ProjectName}-${Environment}"}
-          - {Name: PORTAL_HEALTH_URL, Value: !Sub "https://${DomainName}/health"}
+          - {Name: ECS_CLUSTER, Value: !Ref EcsCluster}
+          - {Name: ECS_SERVICE, Value: !GetAtt EcsService.Name}
+          - {Name: PRODUCTION_LISTENER_ARN, Value: !Ref ProductionListener}
       LogsConfig:
         CloudWatchLogs:
           Status: ENABLED

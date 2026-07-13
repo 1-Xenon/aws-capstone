@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import time
 
 from flask import Flask, g, request
@@ -55,7 +54,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "Path": request.path,
             "StatusCode": response.status_code,
         }
-        logging.getLogger("portal.metrics").info(json.dumps(metric))
+        print(json.dumps(metric, separators=(",", ":")), flush=True)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"

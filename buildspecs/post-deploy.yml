@@ -6,11 +6,10 @@ env:
 phases:
   build:
     commands:
+      - bash scripts/verify-deployment.sh
       - bash scripts/verify-alarms.sh "${ALARM_PREFIX}"
-      - curl --fail --silent --show-error --retry 6 --retry-delay 10 "${PORTAL_HEALTH_URL}"
-      - echo "Post-deploy health and CloudWatch alarm verification passed"
+      - echo "ECS, database-backed target health, and alarm verification passed"
 
 artifacts:
   files:
     - evidence/live/post-deploy/**/*
-

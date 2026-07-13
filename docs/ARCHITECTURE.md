@@ -71,10 +71,13 @@ count, p95 latency, and recent error logs. Deployment alarms cover:
 - p95 latency above one second;
 - any unhealthy production target.
 
-Flask emits CloudWatch Embedded Metric Format records. CodeBuild and ECS logs
-are retained 90 days. EventBridge writes all CodePipeline pipeline, stage, and
-action transitions to a 365-day log group. Multi-region CloudTrail validates log
-files in an encrypted, versioned S3 bucket that transitions to Glacier and
+Flask emits each CloudWatch Embedded Metric Format record as a raw JSON stdout
+event so the ECS `awslogs` stream can extract its metrics. CodeBuild and ECS
+logs are retained 90 days. The post-deploy project proves ECS stability and
+database-backed ALB target health, then rejects alarms in either `ALARM` or
+`INSUFFICIENT_DATA`. EventBridge writes all CodePipeline pipeline, stage, and
+action transitions to a 365-day log group. Multi-region CloudTrail validates
+log files in an encrypted, versioned S3 bucket that transitions to Glacier and
 retains audit records for seven years.
 
 ## AWS Well-Architected alignment
