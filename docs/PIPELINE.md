@@ -29,7 +29,9 @@ instead of attempting a forbidden retag/push.
 
 Security and integration stages preserve their JSON/text and JUnit evidence.
 The Verify stage preserves service, listener, target-health, and alarm JSON under
-`evidence/live/post-deploy` for the live evidence bundle.
+`evidence/live/post-deploy`. Final capture correlates all seven successful
+actions to one execution, resolves its exact CodeDeploy ID, and requires all
+seven action state events in the CloudWatch audit group.
 
 ## Zero downtime and rollback
 

@@ -22,7 +22,9 @@ The final repository contains:
 
 See [the requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md)
 for the authoritative map from each rubric item to its implementation and
-verification evidence.
+verification evidence. The [specification completion audit](docs/COMPLETION_AUDIT.md)
+records which items are proven locally, proven externally, or still require a
+live AWS run.
 
 > **Cost guardrail:** the infrastructure is not deployed during the local
 > build. Follow `docs/DEPLOYMENT.md` only when AWS charges are acceptable, then
@@ -40,14 +42,14 @@ verification evidence.
 
 ## Verified local status
 
-- 57 tests: 17 unit, 14 application/AWS integration, 20 infrastructure
+- 65 tests: 23 unit, 14 application/AWS integration, 22 infrastructure
   contract, and 6 executable BDD scenarios (pytest classification overlaps
   where a scenario exercises a route);
 - 84.15% branch-aware application coverage with an enforced 80% floor;
 - clean Black, Flake8, Bandit HIGH, and CloudFormation lint checks;
 - exactly six pages in the Stage 1 PDF;
 - valid diagrams.net XML, SVG exports, and PlantUML syntax;
-- nineteen explicit `RED` commits preceding their corresponding `GREEN`
+- twenty-one explicit `RED` commits preceding their corresponding `GREEN`
   implementations, including the post-build deployment and security audit.
 
 Live AWS deployment is intentionally not claimed: the owner set a zero-dollar
@@ -116,3 +118,4 @@ CONFIRM_DESTROY=YES scripts/teardown.sh
 - [Operations, recovery, and drift](docs/OPERATIONS.md)
 - [Cost controls](docs/COSTS.md)
 - [Final submission checklist](docs/SUBMISSION_CHECKLIST.md)
+- [Requirement-by-requirement completion audit](docs/COMPLETION_AUDIT.md)

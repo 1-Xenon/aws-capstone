@@ -29,7 +29,7 @@ artefact or command that must exist before the project is complete.
 | Least-privilege IAM roles and policies | named task, build, pipeline, CodeDeploy and instance roles; `cfn-lint` and policy review |
 | CloudWatch dashboard and CPU/error/latency alarms | dashboard plus three `AWS::CloudWatch::Alarm` resources |
 | S3 lifecycle controls | audit/artifact bucket lifecycle rules |
-| Drift test and evidence | `scripts/drift-test.sh`, `scripts/capture-evidence.sh`, `evidence/README.md` |
+| Drift test and evidence | `scripts/drift-test.sh` proves `DRIFTED` then repaired `IN_SYNC`; `scripts/capture-evidence.sh`, `evidence/README.md` |
 | Well-Architected rationale | `docs/ARCHITECTURE.md` |
 
 ## Stage 3 — TDD
@@ -41,7 +41,7 @@ artefact or command that must exist before the project is complete.
 | At least three BDD scenarios over two user stories | `features/*.feature`, `tests/bdd/` |
 | At least 15 tests total | `scripts/verify-deliverables.sh` and JUnit report |
 | At least 80% application coverage | `pytest --cov-fail-under=80`, `reports/coverage-html/index.html` |
-| TDD history | Git commits tagged `[RED]` before corresponding `[GREEN]` commits |
+| TDD history | Git commits containing `(RED)` before their corresponding `(GREEN)` commits |
 | Black, Flake8 and pytest pre-commit checks | `.pre-commit-config.yaml` |
 
 ## Stage 4 — CI/CD
@@ -58,7 +58,7 @@ artefact or command that must exist before the project is complete.
 | ECS/CodeDeploy blue-green zero-downtime deployment | two target groups, test listener, AppSpec, task definition and deployment group |
 | Secrets Manager and no hard-coded credentials | RDS managed secret and ECS secret injection; secret-scanning check |
 | Post-deploy health and alarm verification | `buildspecs/post-deploy.yml`, `scripts/verify-deployment.sh`, and `scripts/verify-alarms.sh` |
-| CloudWatch audit logs | CodeBuild log configuration, ECS logs and CloudTrail trail |
+| CloudWatch audit logs | CodeBuild/ECS log groups, EventBridge pipeline audit group, CloudTrail, and exact-execution capture |
 
 ## Evidence states
 

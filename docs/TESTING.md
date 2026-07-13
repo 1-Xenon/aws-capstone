@@ -8,10 +8,10 @@
 | US-02 leave | dates, reason, state, officer decision, ownership | persistence, audit, role denial, approval | submit, approve, invalid range |
 | US-03 orders | repository scoping via route policy | signed-in user sees only own order | soldier views assignment order |
 | AWS adapters | — | Moto Secrets Manager, SNS and Cognito | — |
-| Infrastructure/pipeline | — | 20 CloudFormation contract tests + `cfn-lint` | — |
+| Infrastructure/pipeline | — | 22 CloudFormation/evidence contract tests + `cfn-lint` | — |
 
-The current suite collects 57 tests: 17 unit, 14 application/AWS integration,
-20 infrastructure contracts, and six Gherkin scenarios across two feature
+The current suite collects 65 tests: 23 unit, 14 application/AWS integration,
+22 infrastructure/evidence contracts, and six Gherkin scenarios across two feature
 files. Pytest classifications can overlap where a BDD scenario exercises an
 application route. The suite exceeds the minima of five unit, five integration,
 three BDD, and 15 total tests.
@@ -30,16 +30,17 @@ safe production identity/database behavior:
 3. `test(RED): require safe production secret and role handling` precedes
    `security(GREEN): derive production identity and database config safely`.
 
-A deployment-readiness audit then added sixteen more RED/GREEN pairs before
+A deployment-readiness audit then added eighteen more RED/GREEN pairs before
 changing production behavior. They cover oversized-template packaging; ALB and
 Cognito token trust; observable database health; idempotent immutable image
 publication; CSRF and complete logout; private-tier NAT and blue-green test
 listener NACL paths; the single production approval path; zero-resource
 preflight; retained-bucket cleanup; TLS-only evidence storage; scoped delivery
 IAM; separate bucket empty/delete phases; and authoritative approval,
-blue-green, target-health, alarm, and seven-stage evidence capture.
+blue-green, target-health, alarm, and seven-stage evidence capture; correlated
+stack/dashboard/pipeline audit proof; and post-repair `IN_SYNC` drift proof.
 
-The repository therefore contains nineteen explicit RED-to-GREEN pairs. Use
+The repository therefore contains twenty-one explicit RED-to-GREEN pairs. Use
 `git log --oneline --grep='(RED)'` and the corresponding `'(GREEN)'` query to
 inspect the chronology.
 

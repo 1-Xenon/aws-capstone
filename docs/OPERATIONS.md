@@ -74,9 +74,10 @@ scripts/drift-test.sh
 ```
 
 The script introduces one controlled, non-listening port-9 security-group rule,
-runs stack drift detection, proves `AlbSecurityGroup` is `MODIFIED`, stores JSON
-and table evidence, and removes the rule under a trap. After any unexpected
-drift:
+runs stack drift detection, requires `DRIFTED`, proves `AlbSecurityGroup` is
+`MODIFIED`, stores JSON and table evidence, and removes the rule under a trap.
+It then runs drift detection again and requires a retained `IN_SYNC`
+post-repair result. After any unexpected drift:
 
 1. capture `describe-stack-resource-drifts` output;
 2. identify the CloudTrail actor and change ticket;
@@ -115,4 +116,3 @@ After the demonstration:
 - remove unused Cognito synthetic users;
 - confirm no public RDS snapshot, bucket, task IP, or permissive security-group
   rule remains.
-
