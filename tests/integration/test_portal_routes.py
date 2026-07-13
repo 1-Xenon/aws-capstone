@@ -1,0 +1,54 @@
+from portal.extensions import db
+from portal.models import AuditEvent, LeaveRequest
+
+
+def test_health_endpoint_reports_database_ready(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "healthy"
+
+
+def test_leave_submission_persists_request_and_audit(user_client, app):
+    response = user_client.post(
+        "/leave",
+        data={
+            "start_date": "2026-08-10",
+            "end_date": "2026-08-12",
+            "reason": "Family commitment",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        assert LeaveRequest.query.one().status == "PENDING"
+        assert AuditEvent.query.one().action == "LEAVE_SUBMITTED"
+
+
+def test_user_cannot_access_officer_queue(user_client):
+    response = user_client.get("/officer/leave")
+    assert response.status_code == 403
+
+
+def test_officer_can_approve_persisted_request(user_client, officer_client, app):
+    user_client.post(
+        "/leave",
+        data={
+            "start_date": "2026-08-10",
+            "end_date": "2026-08-12",
+            "reason": "Family commitment",
+        },
+    )
+    response = officer_client.post(
+        "/officer/leave/1/decision",
+        data={"decision": "APPROVED", "comment": "Duty covered"},
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        assert db.session.get(LeaveRequest, 1).status == "APPROVED"
+
+
+def test_assignment_orders_are_scoped_to_signed_in_user(user_client):
+    response = user_client.get("/orders")
+    assert response.status_code == 200
+    assert b"AO-2026-0042" in response.data
+
