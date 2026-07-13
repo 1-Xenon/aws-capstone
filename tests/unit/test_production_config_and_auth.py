@@ -1,22 +1,65 @@
 from __future__ import annotations
 
-import base64
-import json
+from datetime import datetime, timedelta, timezone
 
+import jwt
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from flask import Flask
+from werkzeug.exceptions import Unauthorized
 
+import portal.auth as auth
 from portal.auth import current_identity
 from portal.config import database_url_from_environment
 
 
-def unsigned_claims(claims: dict) -> str:
-    encode = (
-        lambda value: base64.urlsafe_b64encode(json.dumps(value).encode())  # noqa: E731
-        .decode()
-        .rstrip("=")
+EXPECTED_SIGNER = (
+    "arn:aws:elasticloadbalancing:ap-southeast-1:123456789012:"
+    "loadbalancer/app/portal/1234567890abcdef"
+)
+EXPECTED_CLIENT = "cognito-client-id"
+
+
+@pytest.fixture
+def alb_keys(monkeypatch):
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    public_key = private_key.public_key().public_bytes(
+        serialization.Encoding.PEM,
+        serialization.PublicFormat.SubjectPublicKeyInfo,
     )
-    signature = base64.urlsafe_b64encode(b"test-signature").decode().rstrip("=")
-    return f"{encode({'alg': 'ES256', 'typ': 'JWT'})}.{encode(claims)}.{signature}"
+    monkeypatch.setattr(
+        auth, "_fetch_alb_public_key", lambda region, kid: public_key, raising=False
+    )
+    return private_key
+
+
+def signed_claims(private_key, claims: dict, signer=EXPECTED_SIGNER) -> str:
+    payload = {
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        **claims,
+    }
+    return jwt.encode(
+        payload,
+        private_key,
+        algorithm="ES256",
+        headers={
+            "kid": "test-key-id",
+            "signer": signer,
+            "client": EXPECTED_CLIENT,
+        },
+    )
+
+
+def authenticated_app() -> Flask:
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.config.update(
+        AWS_REGION="ap-southeast-1",
+        EXPECTED_ALB_ARN=EXPECTED_SIGNER,
+        COGNITO_CLIENT_ID=EXPECTED_CLIENT,
+    )
+    return app
 
 
 def test_database_url_uses_secret_values_and_escapes_password():
@@ -40,16 +83,16 @@ def test_explicit_database_url_takes_precedence():
     )
 
 
-def test_cognito_group_claim_controls_officer_role_not_spoofed_header():
-    app = Flask(__name__)
-    app.secret_key = "test"
-    token = unsigned_claims(
+def test_cognito_group_claim_controls_officer_role_not_spoofed_header(alb_keys):
+    app = authenticated_app()
+    token = signed_claims(
+        alb_keys,
         {
             "sub": "cognito-subject",
             "custom:service_number": "O7654321B",
             "name": "CPT Maya Lim",
             "cognito:groups": ["Officer"],
-        }
+        },
     )
     headers = {
         "x-amzn-oidc-identity": "cognito-subject",
@@ -65,15 +108,15 @@ def test_cognito_group_claim_controls_officer_role_not_spoofed_header():
     }
 
 
-def test_non_officer_cognito_group_maps_to_user():
-    app = Flask(__name__)
-    app.secret_key = "test"
-    token = unsigned_claims(
+def test_non_officer_cognito_group_maps_to_user(alb_keys):
+    app = authenticated_app()
+    token = signed_claims(
+        alb_keys,
         {
             "sub": "cognito-subject",
             "email": "alex@example.test",
             "cognito:groups": ["User"],
-        }
+        },
     )
     headers = {
         "x-amzn-oidc-identity": "cognito-subject",
@@ -83,3 +126,33 @@ def test_non_officer_cognito_group_maps_to_user():
         identity = current_identity()
     assert identity["role"] == "User"
     assert identity["display_name"] == "alex@example.test"
+
+
+def test_alb_claim_with_wrong_signer_is_rejected(alb_keys):
+    app = authenticated_app()
+    token = signed_claims(
+        alb_keys,
+        {"sub": "cognito-subject", "cognito:groups": ["Officer"]},
+        signer="arn:aws:elasticloadbalancing:ap-southeast-1:999999999999:loadbalancer/app/attacker/id",
+    )
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": token,
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
+        current_identity()
+
+
+def test_alb_claim_with_tampered_signature_is_rejected(alb_keys):
+    app = authenticated_app()
+    attacker_key = ec.generate_private_key(ec.SECP256R1())
+    tampered = signed_claims(
+        attacker_key,
+        {"sub": "cognito-subject", "cognito:groups": ["Officer"]},
+    )
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": tampered,
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
+        current_identity()
