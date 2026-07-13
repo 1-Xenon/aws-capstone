@@ -143,7 +143,7 @@ def test_buildspecs_cover_every_pipeline_quality_gate():
         "build.yml": ("black --check", "flake8", "pytest", "cov-fail-under=80"),
         "security.yml": ("bandit", "safety", "severity-level high"),
         "integration.yml": ("pytest", "tests/integration", "tests/bdd"),
-        "post-deploy.yml": ("verify-alarms.sh",),
+        "post-deploy.yml": ("verify-deployment.sh", "verify-alarms.sh"),
     }
     for filename, required in expected.items():
         contents = (ROOT / "buildspecs" / filename).read_text(encoding="utf-8")
@@ -260,3 +260,46 @@ def test_pipeline_and_build_roles_cover_runtime_delivery_actions(resources):
         )
     }
     assert {"s3:GetObject", "s3:GetObjectVersion"} <= deploy_actions
+
+
+@pytest.mark.integration
+def test_post_deploy_verifies_active_targets_and_database_health(resources):
+    project = resources["VerificationProject"]["Properties"]
+    variables = {
+        item["Name"] for item in project["Environment"]["EnvironmentVariables"]
+    }
+    assert {
+        "ECS_CLUSTER",
+        "ECS_SERVICE",
+        "PRODUCTION_LISTENER_ARN",
+    } <= variables
+
+    verifier = ROOT / "scripts" / "verify-deployment.sh"
+    assert verifier.is_file()
+    source = verifier.read_text(encoding="utf-8")
+    for required in (
+        "aws ecs wait services-stable",
+        "aws ecs describe-services",
+        "aws elbv2 describe-listeners",
+        "aws elbv2 describe-target-health",
+        "evidence/live/post-deploy",
+    ):
+        assert required in source
+
+    policy = resources["CodeBuildRole"]["Properties"]["Policies"][0]["PolicyDocument"]
+    actions = {
+        action
+        for statement in policy["Statement"]
+        for action in (
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+    }
+    assert {
+        "elasticloadbalancing:DescribeListeners",
+        "elasticloadbalancing:DescribeTargetHealth",
+    } <= actions
+
+    alarm_verifier = (ROOT / "scripts" / "verify-alarms.sh").read_text(encoding="utf-8")
+    assert "--state-value INSUFFICIENT_DATA" in alarm_verifier
