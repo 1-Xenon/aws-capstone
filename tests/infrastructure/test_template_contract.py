@@ -8,6 +8,7 @@ import yaml
 
 ROOT = Path(__file__).parents[2]
 TEMPLATE = ROOT / "infrastructure" / "cloudformation" / "portal.yaml"
+BOOTSTRAP_TEMPLATE = ROOT / "infrastructure" / "cloudformation" / "bootstrap.yaml"
 
 
 class CloudFormationLoader(yaml.SafeLoader):
@@ -44,6 +45,11 @@ def resources_of_type(resources, resource_type):
         for resource in resources.values()
         if resource.get("Type") == resource_type
     ]
+
+
+def load_template(path):
+    with path.open(encoding="utf-8") as stream:
+        return yaml.load(stream, Loader=CloudFormationLoader)
 
 
 @pytest.mark.integration
@@ -153,3 +159,33 @@ def test_container_receives_database_secret_not_plaintext_password(resources):
     assert {"DATABASE_USERNAME", "DATABASE_PASSWORD"} <= names
     environment_names = {entry["Name"] for entry in container["Environment"]}
     assert "DATABASE_PASSWORD" not in environment_names
+
+
+@pytest.mark.integration
+def test_main_template_is_uploaded_for_cloudformation_size_limit():
+    """The main template exceeds CloudFormation's 51,200-byte body limit."""
+    bootstrap = load_template(BOOTSTRAP_TEMPLATE)
+    deployment_buckets = resources_of_type(bootstrap["Resources"], "AWS::S3::Bucket")
+    assert len(deployment_buckets) == 1
+    bucket = deployment_buckets[0]["Properties"]
+    assert bucket["BucketEncryption"]
+    assert bucket["VersioningConfiguration"]["Status"] == "Enabled"
+    assert bucket["PublicAccessBlockConfiguration"] == {
+        "BlockPublicAcls": True,
+        "BlockPublicPolicy": True,
+        "IgnorePublicAcls": True,
+        "RestrictPublicBuckets": True,
+    }
+    assert bucket["LifecycleConfiguration"]
+    assert "TemplateBucketName" in bootstrap["Outputs"]
+
+    deploy = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    teardown = (ROOT / "scripts" / "teardown.sh").read_text(encoding="utf-8")
+    assert (
+        'deployment_bucket="$(output "$bootstrap_stack" TemplateBucketName)"' in deploy
+    )
+    assert '--s3-bucket "$deployment_bucket"' in deploy
+    assert (
+        'empty_versioned_bucket.py "$profile" "$region" "$deployment_bucket"'
+        in teardown
+    )
