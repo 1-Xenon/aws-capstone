@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.6.0
+rootdir: /home/cds/projects/aws-capstone
+configfile: pyproject.toml
+plugins: bdd-8.1.0, cov-6.3.0, anyio-4.14.2
+collected 0 items / 1 error
+
+==================================== ERRORS ====================================
+________ ERROR collecting tests/unit/test_production_config_and_auth.py ________
+ImportError while importing test module '/home/cds/projects/aws-capstone/tests/unit/test_production_config_and_auth.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/test_production_config_and_auth.py:9: in <module>
+    from portal.config import database_url_from_environment
+E   ImportError: cannot import name 'database_url_from_environment' from 'portal.config' (/home/cds/projects/aws-capstone/portal/config.py)
+=========================== short test summary info ============================
+ERROR tests/unit/test_production_config_and_auth.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.11s ===============================
