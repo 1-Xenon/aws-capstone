@@ -50,6 +50,26 @@ def test_rendered_form_issues_working_csrf_token(app, user_client):
     assert response.status_code == 302
 
 
+def test_logout_expires_alb_session_and_redirects_to_cognito(app, user_client):
+    logout_url = (
+        "https://portal.auth.ap-southeast-1.amazoncognito.com/logout?"
+        "client_id=test&logout_uri=https%3A%2F%2Fpersonnel.xenon.build%2F"
+    )
+    app.config.update(COGNITO_LOGOUT_URL=logout_url, SESSION_COOKIE_SECURE=True)
+    response = user_client.post("/logout")
+    assert response.status_code == 302
+    assert response.headers["Location"] == logout_url
+    cookies = response.headers.getlist("Set-Cookie")
+    for name in [
+        "AWSELBAuthSessionCookie",
+        "AWSELBAuthSessionCookie-0",
+        "AWSELBAuthSessionCookie-1",
+        "AWSELBAuthSessionCookie-2",
+        "AWSELBAuthSessionCookie-3",
+    ]:
+        assert any(cookie.startswith(f"{name}=;") for cookie in cookies)
+
+
 def test_leave_submission_persists_request_and_audit(user_client, app):
     response = user_client.post(
         "/leave",

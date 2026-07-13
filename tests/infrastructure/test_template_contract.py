@@ -213,6 +213,7 @@ def test_alb_can_reach_cognito_and_tasks_receive_verifier_identity(resources):
         "EXPECTED_ALB_ARN",
         "COGNITO_CLIENT_ID",
         "COGNITO_USER_POOL_ID",
+        "COGNITO_LOGOUT_URL",
     } <= environment_names
 
 
