@@ -733,6 +733,8 @@ Resources:
             - {Name: EXPECTED_ALB_ARN, Value: !Ref ApplicationLoadBalancer}
             - {Name: COGNITO_CLIENT_ID, Value: !Ref UserPoolClient}
             - {Name: COGNITO_USER_POOL_ID, Value: !Ref UserPool}
+            - Name: COGNITO_LOGOUT_URL
+              Value: !Sub "https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com/logout?client_id=${UserPoolClient}&logout_uri=https%3A%2F%2F${DomainName}%2F"
             - {Name: DEMO_AUTH_ENABLED, Value: "false"}
             - {Name: SEED_DEMO_DATA, Value: "true"}
           Secrets:

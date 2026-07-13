@@ -64,6 +64,10 @@ CSRF check. Each rendered profile, leave, decision, cancellation, and sign-out
 form includes the session-bound token. Production session cookies are Secure,
 HTTP-only, and SameSite=Lax.
 
+Sign-out clears the Flask session, expires the base ALB authentication cookie
+and all four possible shards, then redirects through Cognito's configured logout
+endpoint back to the allowed portal root URL.
+
 For the assessed AWS demonstration, `SEED_DEMO_DATA=true` creates the same two
 synthetic profiles and one order idempotently so Cognito users have demonstrable
 content. It does not enable demo authentication. A real system must remove this

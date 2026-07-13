@@ -38,4 +38,5 @@ class Config:
     EXPECTED_ALB_ARN = os.getenv("EXPECTED_ALB_ARN", "")
     COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
     COGNITO_USER_POOL_ID = os.getenv("COGNITO_USER_POOL_ID", "")
+    COGNITO_LOGOUT_URL = os.getenv("COGNITO_LOGOUT_URL", "")
     DEMO_AUTH_ENABLED = os.getenv("DEMO_AUTH_ENABLED", "false").lower() == "true"

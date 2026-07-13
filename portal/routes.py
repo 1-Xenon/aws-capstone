@@ -170,4 +170,16 @@ def demo_login(role):
 @portal.post("/logout")
 def logout():
     session.clear()
-    return redirect(url_for("portal.index"))
+    destination = current_app.config.get("COGNITO_LOGOUT_URL") or url_for(
+        "portal.index"
+    )
+    response = redirect(destination)
+    for suffix in ("", "-0", "-1", "-2", "-3"):
+        response.delete_cookie(
+            f"AWSELBAuthSessionCookie{suffix}",
+            path="/",
+            secure=True,
+            httponly=True,
+            samesite="None",
+        )
+    return response
