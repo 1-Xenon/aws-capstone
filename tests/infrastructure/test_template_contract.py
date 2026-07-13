@@ -146,6 +146,12 @@ def test_pipeline_uses_codedeploy_ecs_blue_green(resources):
         len(resources_of_type(resources, "AWS::ElasticLoadBalancingV2::TargetGroup"))
         == 2
     )
+    group = resources_of_type(resources, "AWS::CodeDeploy::DeploymentGroup")[0]
+    ready = group["Properties"]["BlueGreenDeploymentConfiguration"][
+        "DeploymentReadyOption"
+    ]
+    assert ready["ActionOnTimeout"] == "CONTINUE_DEPLOYMENT"
+    assert "WaitTimeInMinutes" not in ready
 
 
 @pytest.mark.integration
