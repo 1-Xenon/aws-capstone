@@ -59,6 +59,11 @@ the personnel record.
 When enabled locally, the signed Flask session offers fixed synthetic User and
 Officer identities. It must never be enabled in AWS.
 
+Every state-changing route is POST-only and protected by Flask-WTF's global
+CSRF check. Each rendered profile, leave, decision, cancellation, and sign-out
+form includes the session-bound token. Production session cookies are Secure,
+HTTP-only, and SameSite=Lax.
+
 For the assessed AWS demonstration, `SEED_DEMO_DATA=true` creates the same two
 synthetic profiles and one order idempotently so Cognito users have demonstrable
 content. It does not enable demo authentication. A real system must remove this

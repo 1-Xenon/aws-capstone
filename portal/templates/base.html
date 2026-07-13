@@ -10,7 +10,13 @@
     <header>
       <div><span class="mark">AP</span><strong>Army Personnel Portal</strong></div>
       {% if g.identity %}
-      <div class="identity">{{ g.identity.display_name }} · {{ g.identity.role }}</div>
+      <div class="account">
+        <span class="identity">{{ g.identity.display_name }} · {{ g.identity.role }}</span>
+        <form method="post" action="{{ url_for('portal.logout') }}" class="logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="logout-button">Sign out</button>
+        </form>
+      </div>
       {% endif %}
     </header>
     <nav aria-label="Primary">
@@ -32,4 +38,3 @@
     <footer>OFFICIAL (CLOSED) · Synthetic capstone demonstration data only</footer>
   </body>
 </html>
-
