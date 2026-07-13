@@ -501,3 +501,26 @@ def test_controlled_drift_is_redetected_as_in_sync_after_repair():
     for required in ("post-repair", "IN_SYNC"):
         assert required in drift
         assert required in capture
+
+
+@pytest.mark.integration
+def test_protected_quality_gate_builds_and_smoke_tests_production_container():
+    workflow = (ROOT / ".github" / "workflows" / "quality.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "Verify production container" in workflow
+    assert "scripts/verify-container.sh" in workflow
+
+    verifier_path = ROOT / "scripts" / "verify-container.sh"
+    assert verifier_path.is_file()
+    verifier = verifier_path.read_text(encoding="utf-8")
+    for required in (
+        "docker build --pull",
+        "docker image inspect",
+        "docker run --detach",
+        "docker inspect",
+        "docker logs",
+        "/health",
+        "trap cleanup EXIT",
+    ):
+        assert required in verifier
