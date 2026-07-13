@@ -36,6 +36,20 @@ uv run cfn-lint infrastructure/cloudformation/*.yaml
 
 Do not proceed unless every command succeeds.
 
+Run the account-aware, read-only preflight separately before opening a paid
+evidence window:
+
+```bash
+AWS_PROFILE=capstone-deployer scripts/preflight.sh
+```
+
+It validates the non-root identity, protected GitHub branch, Docker daemon,
+CloudFormation syntax, regional RDS class/engine/storage combination, and
+CodeDeploy service/config availability. It contains no create, deploy, update,
+or delete operation. `scripts/deploy.sh` repeats it before its first provisioning
+call. If CodeDeploy returns `SubscriptionRequiredException`, enable that service
+for the AWS account/region and rerun; do not create partial infrastructure.
+
 ## Set runtime secrets locally
 
 Use hidden prompts so tokens do not enter shell history:
@@ -124,6 +138,7 @@ CodeBuild, CloudFormation, S3, ECR, and Secrets Manager for residual resources.
 | Symptom | Cause / action |
 |---|---|
 | Script exits before provisioning | Set `CONFIRM_COSTS=YES` only after cost review |
+| Preflight reports CodeDeploy subscription required | Enable CodeDeploy for this account/region, then rerun; no stack was created |
 | Connection is `PENDING` | Authorize the generated GitHub connection once, rerun |
 | ACM waits | Verify Cloudflare token scope/zone and ensure validation CNAME is DNS-only |
 | ECS stack times out | Inspect task stopped reason, ECR image URI, DB secret access and `/ecs/...` logs |

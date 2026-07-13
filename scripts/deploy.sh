@@ -21,9 +21,10 @@ NOTICE
   exit 2
 fi
 
-for tool in aws docker curl; do
+for tool in aws curl gh; do
   command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 1; }
 done
+scripts/preflight.sh
 : "${CLOUDFLARE_API_TOKEN:?Set the zone-scoped Cloudflare token locally}"
 : "${SAFETY_API_KEY:?Set a Safety API key locally for the pipeline security gate}"
 
