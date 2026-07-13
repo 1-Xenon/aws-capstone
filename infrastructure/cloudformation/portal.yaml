@@ -382,9 +382,15 @@ Resources:
       UserPoolName: !Sub "${ProjectName}-${Environment}"
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
-      DeletionProtection: ACTIVE
+      DeletionProtection: INACTIVE
       MfaConfiguration: OPTIONAL
       EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Schema:
+        - Name: service_number
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+          StringAttributeConstraints: {MinLength: "3", MaxLength: "32"}
       AccountRecoverySetting:
         RecoveryMechanisms:
           - Name: verified_email
@@ -606,9 +612,19 @@ Resources:
       HealthCheckType: EC2
       HealthCheckGracePeriod: 300
       NewInstancesProtectedFromScaleIn: true
-      LaunchTemplate:
-        LaunchTemplateId: !Ref EcsLaunchTemplate
-        Version: !GetAtt EcsLaunchTemplate.LatestVersionNumber
+      CapacityRebalance: true
+      MixedInstancesPolicy:
+        InstancesDistribution:
+          OnDemandBaseCapacity: 1
+          OnDemandPercentageAboveBaseCapacity: 50
+          SpotAllocationStrategy: price-capacity-optimized
+        LaunchTemplate:
+          LaunchTemplateSpecification:
+            LaunchTemplateId: !Ref EcsLaunchTemplate
+            Version: !GetAtt EcsLaunchTemplate.LatestVersionNumber
+          Overrides:
+            - {InstanceType: t3.small}
+            - {InstanceType: t3a.small}
       Tags:
         - Key: Name
           Value: !Sub "${ProjectName}-ecs"
@@ -713,6 +729,7 @@ Resources:
             - {Name: DATABASE_PORT, Value: !GetAtt Database.Endpoint.Port}
             - {Name: DATABASE_NAME, Value: personnel}
             - {Name: DEMO_AUTH_ENABLED, Value: "false"}
+            - {Name: SEED_DEMO_DATA, Value: "true"}
           Secrets:
             - Name: DATABASE_USERNAME
               ValueFrom: !Sub "${Database.MasterUserSecret.SecretArn}:username::"
@@ -1471,23 +1488,21 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/events/${ProjectName}-pipeline-audit"
       RetentionInDays: 365
-  PipelineEventsRole:
-    Type: AWS::IAM::Role
+  PipelineAuditLogPolicy:
+    Type: AWS::Logs::ResourcePolicy
     Properties:
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal: {Service: events.amazonaws.com}
-            Action: sts:AssumeRole
-      Policies:
-        - PolicyName: WritePipelineAuditEvents
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action: [logs:CreateLogStream, logs:PutLogEvents]
-                Resource: !GetAtt PipelineAuditLogGroup.Arn
+      PolicyName: !Sub "${ProjectName}-pipeline-events"
+      PolicyDocument: !Sub |
+        {
+          "Version":"2012-10-17",
+          "Statement":[{
+            "Sid":"EventBridgePipelineLogs",
+            "Effect":"Allow",
+            "Principal":{"Service":"events.amazonaws.com"},
+            "Action":["logs:CreateLogStream","logs:PutLogEvents"],
+            "Resource":"${PipelineAuditLogGroup.Arn}:*"
+          }]
+        }
   PipelineEventRule:
     Type: AWS::Events::Rule
     Properties:
@@ -1504,7 +1519,6 @@ Resources:
       Targets:
         - Arn: !GetAtt PipelineAuditLogGroup.Arn
           Id: PipelineAuditLog
-          RoleArn: !GetAtt PipelineEventsRole.Arn
 
 Outputs:
   LoadBalancerDnsName:
