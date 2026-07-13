@@ -31,7 +31,9 @@ export is `docs/diagrams/aws-architecture.svg`. The production stack targets
 
 Each tier has an explicit network ACL. Security groups provide the stateful,
 identity-based control; NACLs provide a second stateless boundary. Instances
-require IMDSv2 and encrypted gp3 root volumes.
+require IMDSv2 and encrypted gp3 root volumes. The application ACL admits VPC
+traffic plus only ephemeral TCP return traffic from the NAT path; application
+egress remains security-group-limited to HTTPS and PostgreSQL.
 
 ## Compute and deployment
 
