@@ -229,6 +229,9 @@ def test_main_template_is_uploaded_for_cloudformation_size_limit():
         'empty_versioned_bucket.py "$profile" "$region" "$deployment_bucket"'
         in teardown
     )
+    assert teardown.count("s3api delete-bucket") >= 2
+    assert '--bucket "$artifact_bucket"' in teardown
+    assert '--bucket "$audit_bucket"' in teardown
 
 
 @pytest.mark.integration
