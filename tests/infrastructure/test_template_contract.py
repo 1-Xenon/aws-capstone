@@ -463,9 +463,10 @@ def test_live_evidence_captures_approval_subscription_and_blue_green():
         "cloudtrail lookup-events",
         "PutApprovalResult",
         "sns list-subscriptions-by-topic",
-        "PendingConfirmation",
     ):
         assert required in capture
+    validator = (ROOT / "scripts" / "validate_evidence.py").read_text(encoding="utf-8")
+    assert "PendingConfirmation" in validator
 
 
 @pytest.mark.integration
@@ -478,13 +479,14 @@ def test_live_evidence_proves_stack_dashboard_pipeline_audit_and_exact_approval(
     } <= set(template["Outputs"])
 
     capture = (ROOT / "scripts" / "capture-evidence.sh").read_text(encoding="utf-8")
+    validator = (ROOT / "scripts" / "validate_evidence.py").read_text(encoding="utf-8")
     for required in (
         "cloudwatch get-dashboard",
         "logs filter-log-events",
         "codepipeline list-action-executions",
-        "TeamLeadApproval",
-        "Approved",
         "CREATE_COMPLETE",
         "UPDATE_COMPLETE",
     ):
         assert required in capture
+    for required in ("TeamLeadApproval", "Approved", "EXPECTED_ACTIONS"):
+        assert required in validator
