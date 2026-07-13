@@ -2,4 +2,5 @@
 max-line-length = 88
 extend-ignore = E203,W503
 exclude = .git,.venv,reports
-
+per-file-ignores =
+    scripts/generate_stage1_pdf.py:E501

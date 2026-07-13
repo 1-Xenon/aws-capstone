@@ -40,6 +40,11 @@ Parameters:
   InitialImageUri:
     Type: String
     Description: Existing bootstrap image URI pushed before this stack is created.
+  SafetyApiKey:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    Description: Safety CI API key; stored in Secrets Manager, never in CodeBuild plaintext.
   VpcCidr:
     Type: String
     Default: 10.42.0.0/16
@@ -487,6 +492,13 @@ Resources:
         GenerateStringKey: secret_key
         PasswordLength: 64
         ExcludePunctuation: false
+
+  SafetyApiKeySecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub "/${ProjectName}/${Environment}/safety-api-key"
+      Description: Safety dependency-scanning API key supplied at deployment
+      SecretString: !Ref SafetyApiKey
 
   EcsLogGroup:
     Type: AWS::Logs::LogGroup
@@ -1207,7 +1219,9 @@ Resources:
                 Resource: "*"
               - Effect: Allow
                 Action: [secretsmanager:GetSecretValue]
-                Resource: !GetAtt Database.MasterUserSecret.SecretArn
+                Resource:
+                  - !GetAtt Database.MasterUserSecret.SecretArn
+                  - !Ref SafetyApiKeySecret
 
   BuildLogGroup:
     Type: AWS::Logs::LogGroup
@@ -1270,6 +1284,10 @@ Resources:
         ComputeType: BUILD_GENERAL1_SMALL
         Image: aws/codebuild/standard:7.0
         PrivilegedMode: false
+        EnvironmentVariables:
+          - Name: SAFETY_API_KEY
+            Value: !Ref SafetyApiKeySecret
+            Type: SECRETS_MANAGER
       LogsConfig:
         CloudWatchLogs:
           Status: ENABLED
@@ -1504,3 +1522,11 @@ Outputs:
     Value: !Ref SourceConnectionArn
   DatabaseSecretArn:
     Value: !GetAtt Database.MasterUserSecret.SecretArn
+  DatabaseIdentifier:
+    Value: !Ref Database
+  LoadBalancerArn:
+    Value: !Ref ApplicationLoadBalancer
+  ArtifactBucketName:
+    Value: !Ref ArtifactBucket
+  AuditBucketName:
+    Value: !Ref AuditBucket

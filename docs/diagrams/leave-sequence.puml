@@ -1,0 +1,38 @@
+@startuml
+title Leave Request — Soldier to System to Database
+autonumber
+skinparam shadowing false
+
+actor Soldier
+boundary "Portal UI" as UI
+control "Flask Leave Service" as Service
+database "PostgreSQL RDS" as DB
+actor Officer
+
+Soldier -> UI: Submit start date, end date, reason
+UI -> Service: POST /leave (Cognito identity)
+Service -> Service: Validate identity, dates and reason
+
+alt valid request
+  Service -> DB: BEGIN; INSERT leave (PENDING)
+  Service -> DB: INSERT audit (LEAVE_SUBMITTED)
+  DB --> Service: Commit request ID and audit event
+  Service --> UI: 302 redirect + confirmation
+  UI --> Soldier: Show authoritative PENDING status
+
+  Officer -> UI: Open officer leave queue
+  UI -> Service: GET /officer/leave
+  Service -> DB: SELECT pending requests
+  DB --> Service: Scoped queue
+  Service --> UI: Render queue
+  Officer -> UI: Approve with decision comment
+  UI -> Service: POST /officer/leave/{id}/decision
+  Service -> DB: UPDATE status; INSERT decision audit
+  DB --> Service: Commit exactly one decision
+  Service --> UI: Show APPROVED status
+else end date before start date
+  Service --> UI: 400 validation error
+  UI --> Soldier: Explain that end date must be on/after start
+end
+@enduml
+

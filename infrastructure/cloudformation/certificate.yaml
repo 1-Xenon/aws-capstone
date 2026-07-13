@@ -1,0 +1,22 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: ACM certificate managed by CloudFormation and validated in Cloudflare.
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: personnel.xenon.build
+
+Resources:
+  PortalCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      Tags:
+        - {Key: Name, Value: army-personnel-portal}
+        - {Key: ManagedBy, Value: CloudFormation}
+
+Outputs:
+  CertificateArn:
+    Value: !Ref PortalCertificate
+
