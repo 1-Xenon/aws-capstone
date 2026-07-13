@@ -204,7 +204,11 @@ def test_alb_can_reach_cognito_and_tasks_receive_verifier_identity(resources):
 
     task = resources["TaskDefinition"]["Properties"]["ContainerDefinitions"][0]
     environment_names = {item["Name"] for item in task["Environment"]}
-    assert {"EXPECTED_ALB_ARN", "COGNITO_CLIENT_ID"} <= environment_names
+    assert {
+        "EXPECTED_ALB_ARN",
+        "COGNITO_CLIENT_ID",
+        "COGNITO_USER_POOL_ID",
+    } <= environment_names
 
 
 @pytest.mark.integration
