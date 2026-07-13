@@ -111,6 +111,11 @@ test opens unused ALB security-group port 9 to localhost, detects the drift, and
 removes it under a cleanup trap. The ALB has no port-9 listener, so no new
 application path is exposed.
 
+Capture fails unless all seven pipeline stages succeeded, CodeDeploy reports a
+successful ECS blue-green execution, the approval SNS subscription is confirmed,
+CloudTrail contains `PutApprovalResult` for this pipeline, the active production
+targets are healthy, and every alarm has data and is not in `ALARM`.
+
 Also retain:
 
 - the SNS subscription confirmation;
