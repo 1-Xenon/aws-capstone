@@ -1627,3 +1627,9 @@ Outputs:
     Value: !Ref CodeDeployDeploymentGroup
   ApprovalTopicArn:
     Value: !Ref ApprovalTopic
+  ApprovalEmailAddress:
+    Value: !Ref ApprovalEmail
+  DashboardName:
+    Value: !Ref OperationsDashboard
+  PipelineAuditLogGroupName:
+    Value: !Ref PipelineAuditLogGroup
