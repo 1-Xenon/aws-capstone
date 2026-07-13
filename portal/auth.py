@@ -1,18 +1,65 @@
 from __future__ import annotations
 
-from functools import wraps
+from functools import lru_cache, wraps
+import re
+from urllib.parse import quote
+from urllib.request import urlopen
 
 import jwt
 from flask import abort, current_app, g, redirect, request, session, url_for
+
+
+ALB_KEY_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+AWS_REGION = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d$")
+
+
+@lru_cache(maxsize=32)
+def _fetch_alb_public_key(region: str, key_id: str) -> bytes:
+    """Fetch and cache one regional ALB signing key over TLS."""
+    if not AWS_REGION.fullmatch(region) or not ALB_KEY_ID.fullmatch(key_id):
+        raise ValueError("Invalid ALB key location")
+    host = f"public-keys.auth.elb.{region}.amazonaws.com"
+    url = f"https://{host}/{quote(key_id, safe='')}"
+    with urlopen(url, timeout=3) as response:
+        public_key = response.read(16_385)
+    if not public_key or len(public_key) > 16_384:
+        raise ValueError("Invalid ALB public key response")
+    return public_key
+
+
+def _verified_alb_claims(encoded_claims: str) -> dict:
+    expected_signer = current_app.config.get("EXPECTED_ALB_ARN")
+    expected_client = current_app.config.get("COGNITO_CLIENT_ID")
+    region = current_app.config.get("AWS_REGION")
+    if not expected_signer or not expected_client or not region:
+        abort(401)
+    try:
+        header = jwt.get_unverified_header(encoded_claims)
+        if (
+            header.get("alg") != "ES256"
+            or header.get("signer") != expected_signer
+            or header.get("client") != expected_client
+        ):
+            raise jwt.InvalidTokenError("Unexpected ALB token issuer")
+        public_key = _fetch_alb_public_key(region, header.get("kid", ""))
+        claims = jwt.decode(
+            encoded_claims,
+            public_key,
+            algorithms=["ES256"],
+            options={"verify_aud": False, "require": ["exp", "sub"]},
+        )
+    except (jwt.PyJWTError, OSError, TimeoutError, ValueError):
+        abort(401)
+    return claims
 
 
 def current_identity() -> dict | None:
     """Return the authenticated identity.
 
     In tests and explicitly enabled local demonstrations, identity is held in a
-    signed Flask session. In AWS, Cognito authentication is performed by the ALB
-    and its claims arrive in trusted headers; the ECS security group accepts
-    traffic only from that ALB.
+    signed Flask session. In AWS, Cognito authentication is performed by the ALB.
+    Its claims are verified against the regional key, expected signer and client;
+    the ECS security group also accepts traffic only from that ALB.
     """
     identity = session.get("identity")
     if identity:
@@ -23,17 +70,9 @@ def current_identity() -> dict | None:
     if not subject or not encoded_claims:
         return None
 
-    # The ALB authenticates and overwrites its reserved x-amzn-oidc-* headers;
-    # the ECS security group accepts requests only from that ALB. Authorization
-    # is derived from Cognito claims, never from a caller-controlled role header.
-    try:
-        claims = jwt.decode(
-            encoded_claims,
-            options={"verify_signature": False, "verify_aud": False},
-            algorithms=["ES256"],
-        )
-    except jwt.InvalidTokenError:
-        abort(401)
+    # The network boundary accepts only ALB traffic, and the application also
+    # verifies the regional ES256 key, signer ARN, client ID, expiry and subject.
+    claims = _verified_alb_claims(encoded_claims)
     if claims.get("sub") and claims["sub"] != subject:
         abort(401)
     groups = claims.get("cognito:groups", [])
