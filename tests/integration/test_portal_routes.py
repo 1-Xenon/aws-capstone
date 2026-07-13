@@ -1,4 +1,5 @@
 import json
+import re
 
 from portal.extensions import db
 from portal.models import AuditEvent, LeaveRequest
@@ -23,6 +24,30 @@ def test_health_endpoint_emits_parseable_cloudwatch_emf(client, capsys):
     assert metric["Path"] == "/health"
     assert metric["StatusCode"] == 200
     assert metric["Latency"] >= 0
+
+
+def test_mutating_request_without_csrf_token_is_rejected(app, client):
+    app.config["WTF_CSRF_ENABLED"] = True
+    response = client.post("/logout")
+    assert response.status_code == 400
+
+
+def test_rendered_form_issues_working_csrf_token(app, user_client):
+    app.config["WTF_CSRF_ENABLED"] = True
+    form = user_client.get("/profile")
+    assert form.status_code == 200
+    match = re.search(rb'name="csrf_token"[^>]+value="([^"]+)"', form.data)
+    assert match
+
+    response = user_client.post(
+        "/profile",
+        data={
+            "csrf_token": match.group(1).decode(),
+            "email": "alex.updated@example.test",
+            "phone": "81234567",
+        },
+    )
+    assert response.status_code == 302
 
 
 def test_leave_submission_persists_request_and_audit(user_client, app):

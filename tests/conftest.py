@@ -18,6 +18,7 @@ def app(tmp_path):
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{database_path}",
             "SECRET_KEY": "test-only-secret",
             "DEMO_AUTH_ENABLED": True,
+            "WTF_CSRF_ENABLED": False,
             "AWS_REGION": "ap-southeast-1",
         }
     )
