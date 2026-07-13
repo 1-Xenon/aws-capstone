@@ -52,7 +52,8 @@ exist only after the owner authorises AWS spend.
 - [x] Post-deploy database health and alarm verification
 - [x] Secrets Manager injection and no hard-coded credentials
 - [x] CodeBuild, pipeline state, CloudTrail and S3 audit logging
-- [ ] Confirm GitHub branch protection after initial push
+- [x] GitHub `main` protection confirmed with strict `Quality Gate`, enforced
+      for administrators; force-pushes and deletions disabled
 - [ ] Authorize generated GitHub AWS connection
 - [ ] Confirm SNS subscription
 - [ ] Execute and manually approve one production pipeline
@@ -67,4 +68,3 @@ scripts/verify-deliverables.sh
 The verifier must pass before push/submission. Live-evidence items remain honest
 unchecked requirements until the zero-dollar constraint is temporarily lifted;
 automation must never replace them with fabricated proof.
-

@@ -19,6 +19,8 @@ output() {
     --output text
 }
 
+deployment_bucket="$(output "$bootstrap_stack" TemplateBucketName 2>/dev/null || true)"
+
 if aws cloudformation describe-stacks --profile "$profile" --region "$region" \
   --stack-name "$main_stack" >/dev/null 2>&1; then
   database="$(output "$main_stack" DatabaseIdentifier)"
@@ -62,10 +64,12 @@ aws cloudformation wait stack-delete-complete --profile "$profile" --region "$re
 # explicit teardown removes it before deleting the bootstrap stack.
 aws ecr delete-repository --profile "$profile" --region "$region" \
   --repository-name "$project" --force >/dev/null 2>&1 || true
+if [[ -n "$deployment_bucket" && "$deployment_bucket" != "None" ]]; then
+  .venv/bin/python scripts/empty_versioned_bucket.py "$profile" "$region" "$deployment_bucket"
+fi
 aws cloudformation delete-stack --profile "$profile" --region "$region" \
   --stack-name "$bootstrap_stack" 2>/dev/null || true
 aws cloudformation wait stack-delete-complete --profile "$profile" --region "$region" \
   --stack-name "$bootstrap_stack" 2>/dev/null || true
 
 printf 'Teardown completed. Check AWS Billing and Cost Explorer for unexpected residual resources.\n'
-

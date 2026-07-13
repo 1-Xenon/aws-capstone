@@ -46,6 +46,7 @@ output() {
 repository_arn="$(output "$bootstrap_stack" EcrRepositoryArn)"
 repository_uri="$(output "$bootstrap_stack" EcrRepositoryUri)"
 connection_arn="$(output "$bootstrap_stack" SourceConnectionArn)"
+deployment_bucket="$(output "$bootstrap_stack" TemplateBucketName)"
 connection_status="$(aws codestar-connections get-connection --profile "$profile" \
   --region "$region" --connection-arn "$connection_arn" \
   --query Connection.ConnectionStatus --output text)"
@@ -105,6 +106,8 @@ aws cloudformation deploy \
   --profile "$profile" --region "$region" \
   --stack-name "$main_stack" \
   --template-file infrastructure/cloudformation/portal.yaml \
+  --s3-bucket "$deployment_bucket" \
+  --s3-prefix "$project/cloudformation" \
   --capabilities CAPABILITY_IAM \
   --parameter-overrides \
     "ProjectName=$project" \
@@ -125,4 +128,3 @@ printf '\nDeployment created. Required human controls:\n'
 printf '1. Confirm the SNS subscription sent to %s.\n' "$approval_email"
 printf '2. Merge/push main and approve production only after reviewing evidence.\n'
 printf '3. Capture evidence, then run scripts/teardown.sh to stop charges.\n'
-
