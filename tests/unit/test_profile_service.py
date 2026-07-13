@@ -36,4 +36,3 @@ def test_profile_rejects_invalid_phone():
         ProfileService(RecordingProfiles()).update_contact(
             "S1234567A", "alex@example.test", "123"
         )
-

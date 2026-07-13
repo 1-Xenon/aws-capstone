@@ -7,7 +7,9 @@ from portal.models import UserProfile
 scenarios("../../features/profile_and_orders.feature")
 
 
-@given(parsers.parse("I am signed in as soldier {service_number}"), target_fixture="actor")
+@given(
+    parsers.parse("I am signed in as soldier {service_number}"), target_fixture="actor"
+)
 def signed_in_soldier(client, service_number):
     with client.session_transaction() as session:
         session["identity"] = {
@@ -54,4 +56,3 @@ def open_officer_queue(actor):
 @then("access is forbidden")
 def forbidden(response):
     assert response.status_code == 403
-

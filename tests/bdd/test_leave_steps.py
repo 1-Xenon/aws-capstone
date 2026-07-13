@@ -7,7 +7,9 @@ from portal.models import LeaveRequest
 scenarios("../../features/leave_management.feature")
 
 
-@given(parsers.parse("I am signed in as soldier {service_number}"), target_fixture="actor")
+@given(
+    parsers.parse("I am signed in as soldier {service_number}"), target_fixture="actor"
+)
 def signed_in_soldier(client, service_number):
     with client.session_transaction() as session:
         session["identity"] = {
@@ -18,7 +20,9 @@ def signed_in_soldier(client, service_number):
     return client
 
 
-@given(parsers.parse("I am signed in as officer {service_number}"), target_fixture="actor")
+@given(
+    parsers.parse("I am signed in as officer {service_number}"), target_fixture="actor"
+)
 def signed_in_officer(client, service_number):
     with client.session_transaction() as session:
         session["identity"] = {
@@ -42,9 +46,7 @@ def pending_leave(user_client, service_number):
 
 
 @when(
-    parsers.parse(
-        'I submit leave from {start_date} through {end_date} for "{reason}"'
-    ),
+    parsers.parse('I submit leave from {start_date} through {end_date} for "{reason}"'),
     target_fixture="response",
 )
 def submit_leave(actor, start_date, end_date, reason):
@@ -77,4 +79,3 @@ def leave_has_status(app, status):
 def validation_error(response, message):
     assert response.status_code == 400
     assert message.encode() in response.data
-

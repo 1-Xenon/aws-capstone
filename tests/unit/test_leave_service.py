@@ -56,9 +56,7 @@ def test_submit_leave_creates_pending_request(service):
 @pytest.mark.unit
 def test_submit_leave_rejects_end_before_start(service):
     with pytest.raises(LeaveValidationError, match="on or after"):
-        service.submit(
-            "S1234567A", date(2026, 8, 12), date(2026, 8, 10), "Recovery"
-        )
+        service.submit("S1234567A", date(2026, 8, 12), date(2026, 8, 10), "Recovery")
 
 
 @pytest.mark.unit
@@ -103,4 +101,3 @@ def test_other_user_cannot_cancel_leave(service):
     )
     with pytest.raises(LeaveValidationError, match="owner"):
         service.cancel(leave.id, "S0000000Z")
-

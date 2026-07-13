@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Overview · Personnel Portal{% endblock %}
+{% block content %}
+<h1>Personnel overview</h1>
+<p class="lead">One secure view of your personnel actions and orders.</p>
+<div class="cards">
+  <section class="card"><span class="metric">{{ leave|length }}</span><h2>Leave requests</h2><a href="{{ url_for('portal.leave') }}">Manage leave</a></section>
+  <section class="card"><span class="metric">{{ orders|length }}</span><h2>Assignment orders</h2><a href="{{ url_for('portal.orders') }}">View orders</a></section>
+</div>
+{% endblock %}
+

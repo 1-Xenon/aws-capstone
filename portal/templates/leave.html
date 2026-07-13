@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Leave · Personnel Portal{% endblock %}
+{% block content %}
+<h1>Leave requests</h1>
+<form method="post" class="panel form grid-form">
+  <label>Start date<input name="start_date" type="date" required></label>
+  <label>End date<input name="end_date" type="date" required></label>
+  <label class="wide">Operational reason<textarea name="reason" required minlength="3"></textarea></label>
+  <button type="submit">Submit for review</button>
+</form>
+<div class="panel table-wrap"><table><thead><tr><th>Dates</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for item in requests %}<tr><td>{{ item.start_date }}–{{ item.end_date }}</td><td>{{ item.reason }}</td><td><span class="status {{ item.status|lower }}">{{ item.status }}</span></td><td>{% if item.status == 'PENDING' %}<form method="post" action="{{ url_for('portal.cancel_leave', leave_id=item.id) }}"><button class="secondary">Cancel</button></form>{% else %}—{% endif %}</td></tr>{% else %}<tr><td colspan="4">No leave requests.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+

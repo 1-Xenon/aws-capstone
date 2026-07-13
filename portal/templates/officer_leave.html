@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Officer queue · Personnel Portal{% endblock %}
+{% block content %}
+<h1>Officer leave queue</h1>
+{% for item in requests %}<article class="panel decision"><div><h2>{{ item.service_number }}</h2><p>{{ item.start_date }}–{{ item.end_date }} · {{ item.reason }}</p><span class="status {{ item.status|lower }}">{{ item.status }}</span></div>{% if item.status == 'PENDING' %}<form method="post" action="{{ url_for('portal.decide_leave', leave_id=item.id) }}" class="form"><label>Decision comment<input name="comment" required minlength="3"></label><div><button name="decision" value="APPROVED">Approve</button><button class="danger" name="decision" value="REJECTED">Reject</button></div></form>{% endif %}</article>{% else %}<div class="panel">The queue is clear.</div>{% endfor %}
+{% endblock %}
+

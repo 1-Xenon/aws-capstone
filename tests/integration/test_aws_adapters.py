@@ -64,4 +64,3 @@ def test_cognito_directory_rejects_unknown_role_before_aws_call():
     pool_id = client.create_user_pool(PoolName="portal")["UserPool"]["Id"]
     with pytest.raises(ValueError, match="role"):
         CognitoDirectory(client, pool_id).provision("alex@example.test", "Root")
-

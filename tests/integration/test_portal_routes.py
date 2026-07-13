@@ -51,4 +51,3 @@ def test_assignment_orders_are_scoped_to_signed_in_user(user_client):
     response = user_client.get("/orders")
     assert response.status_code == 200
     assert b"AO-2026-0042" in response.data
-

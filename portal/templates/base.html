@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Personnel Portal{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+  </head>
+  <body>
+    <header>
+      <div><span class="mark">AP</span><strong>Army Personnel Portal</strong></div>
+      {% if g.identity %}
+      <div class="identity">{{ g.identity.display_name }} · {{ g.identity.role }}</div>
+      {% endif %}
+    </header>
+    <nav aria-label="Primary">
+      <a href="{{ url_for('portal.dashboard') }}">Overview</a>
+      <a href="{{ url_for('portal.profile') }}">Profile</a>
+      <a href="{{ url_for('portal.leave') }}">Leave</a>
+      <a href="{{ url_for('portal.orders') }}">Orders</a>
+      {% if g.identity and g.identity.role == 'Officer' %}
+      <a href="{{ url_for('portal.officer_leave') }}">Officer queue</a>
+      {% endif %}
+    </nav>
+    <main>
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="notice {{ category }}">{{ message }}</div>
+      {% endfor %}
+      {% if error %}<div class="notice error">{{ error }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer>OFFICIAL (CLOSED) · Synthetic capstone demonstration data only</footer>
+  </body>
+</html>
+

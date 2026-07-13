@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Orders · Personnel Portal{% endblock %}
+{% block content %}
+<h1>Assignment orders</h1>
+{% for order in orders %}<article class="panel order"><div><span class="eyebrow">{{ order.classification }}</span><h2>{{ order.title }}</h2><p>{{ order.order_number }}</p></div><dl><dt>Reporting unit</dt><dd>{{ order.reporting_unit }}</dd><dt>Effective</dt><dd>{{ order.effective_date }}</dd></dl></article>{% else %}<div class="panel">No assignment orders are available.</div>{% endfor %}
+{% endblock %}
+

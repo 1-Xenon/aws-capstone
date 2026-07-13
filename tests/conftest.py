@@ -78,4 +78,3 @@ def officer_client(client):
             "role": "Officer",
         }
     return client
-

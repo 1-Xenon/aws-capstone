@@ -47,13 +47,13 @@ markers = [
 [tool.coverage.run]
 branch = true
 source = ["portal"]
+omit = ["portal/wsgi.py", "portal/templates/*", "portal/static/*"]
 
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-omit = ["portal/wsgi.py"]
+omit = ["portal/wsgi.py", "portal/templates/*", "portal/static/*"]
 
 [tool.black]
 line-length = 88
 target-version = ["py312"]
-

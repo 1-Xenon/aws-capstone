@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Profile · Personnel Portal{% endblock %}
+{% block content %}
+<h1>Service profile</h1>
+<div class="panel"><dl><dt>Service number</dt><dd>{{ profile.service_number }}</dd><dt>Name</dt><dd>{{ profile.display_name }}</dd><dt>Unit</dt><dd>{{ profile.unit }}</dd></dl></div>
+<form method="post" class="panel form">
+  <label>Email<input name="email" type="email" required value="{{ profile.email }}"></label>
+  <label>Phone<input name="phone" required value="{{ profile.phone }}"></label>
+  <button type="submit">Save contact details</button>
+</form>
+{% endblock %}
+
