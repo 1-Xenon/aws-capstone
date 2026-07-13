@@ -1,3 +1,5 @@
+import json
+
 from portal.extensions import db
 from portal.models import AuditEvent, LeaveRequest
 
@@ -6,6 +8,21 @@ def test_health_endpoint_reports_database_ready(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.get_json()["status"] == "healthy"
+
+
+def test_health_endpoint_emits_parseable_cloudwatch_emf(client, capsys):
+    capsys.readouterr()
+    response = client.get("/health")
+    assert response.status_code == 200
+    output = capsys.readouterr().out.strip().splitlines()
+    assert output
+    metric = json.loads(output[-1])
+    assert metric["_aws"]["CloudWatchMetrics"][0]["Namespace"] == (
+        "ArmyPersonnelPortal"
+    )
+    assert metric["Path"] == "/health"
+    assert metric["StatusCode"] == 200
+    assert metric["Latency"] >= 0
 
 
 def test_leave_submission_persists_request_and_audit(user_client, app):
