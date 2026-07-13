@@ -42,15 +42,17 @@ live AWS run.
 
 ## Verified local status
 
-- 65 tests: 23 unit, 14 application/AWS integration, 22 infrastructure
+- 66 tests: 23 unit, 14 application/AWS integration, 23 infrastructure
   contract, and 6 executable BDD scenarios (pytest classification overlaps
   where a scenario exercises a route);
 - 84.15% branch-aware application coverage with an enforced 80% floor;
 - clean Black, Flake8, Bandit HIGH, and CloudFormation lint checks;
 - exactly six pages in the Stage 1 PDF;
 - valid diagrams.net XML, SVG exports, and PlantUML syntax;
-- twenty-one explicit `RED` commits preceding their corresponding `GREEN`
+- twenty-two explicit `RED` commits preceding their corresponding `GREEN`
   implementations, including the post-build deployment and security audit.
+- a production-image build and non-root `/health` smoke test in the protected
+  GitHub Quality Gate.
 
 Live AWS deployment is intentionally not claimed: the owner set a zero-dollar
 build constraint and will open a short evidence window later. The deployment
@@ -77,6 +79,8 @@ uv run flake8 portal tests scripts
 uv run pytest
 uv run bandit --recursive portal --severity-level high --confidence-level high
 uv run cfn-lint infrastructure/cloudformation/*.yaml
+# On a host with Docker:
+scripts/verify-container.sh
 ```
 
 The full suite regenerates `reports/coverage-html/index.html` and fails below

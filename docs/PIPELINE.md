@@ -27,6 +27,12 @@ The image tag is the full source commit. Every run still rebuilds the container;
 if an immutable image for that exact commit already exists, a retry reuses it
 instead of attempting a forbidden retag/push.
 
+Before a change can enter protected `main`, the repository Quality Gate also
+builds this same Dockerfile, starts the image with an isolated database, waits
+for its embedded health check, proves the process is non-root, and validates the
+exact `/health` response. This detects packaging and startup defects without
+creating AWS resources.
+
 Security and integration stages preserve their JSON/text and JUnit evidence.
 The Verify stage preserves service, listener, target-health, and alarm JSON under
 `evidence/live/post-deploy`. Final capture correlates all seven successful
