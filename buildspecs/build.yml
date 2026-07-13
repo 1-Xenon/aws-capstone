@@ -1,0 +1,50 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install --disable-pip-version-check uv
+      - uv sync --all-extras --frozen
+  pre_build:
+    commands:
+      - uv run black --check portal tests scripts
+      - uv run flake8 portal tests scripts
+      - uv run pytest --cov-fail-under=80 --junitxml=reports/junit.xml
+  build:
+    commands:
+      - export IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:-manual}"
+      - export IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+      - aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY_URI%/*}"
+      - docker build --pull --tag "${IMAGE_URI}" .
+      - docker push "${IMAGE_URI}"
+      - aws ecs describe-task-definition --task-definition "${ECS_TASK_FAMILY}" --query taskDefinition > current-taskdef.json
+      - uv run python scripts/render_deployment.py current-taskdef.json taskdef.json
+      - printf '{"ImageURI":"%s"}' "${IMAGE_URI}" > imageDetail.json
+  post_build:
+    commands:
+      - echo "Published immutable image ${IMAGE_URI} and rendered blue-green inputs"
+
+artifacts:
+  files:
+    - appspec.yaml
+    - taskdef.json
+    - imageDetail.json
+  discard-paths: yes
+
+reports:
+  pytest:
+    files: [reports/junit.xml]
+    file-format: JUNITXML
+  coverage:
+    files: [reports/coverage.xml]
+    file-format: COBERTURAXML
+
+cache:
+  paths:
+    - /root/.cache/uv/**/*
+

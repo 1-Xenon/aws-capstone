@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Zero-dependency bootstrap resources required before the main portal stack:
+  immutable ECR repository and GitHub CodeConnections connection.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: army-personnel-portal
+    AllowedPattern: "[a-z0-9-]+"
+
+Resources:
+  ContainerRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RepositoryName: !Ref ProjectName
+      ImageScanningConfiguration: {ScanOnPush: true}
+      ImageTagMutability: IMMUTABLE
+      EncryptionConfiguration: {EncryptionType: AES256}
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules":[{"rulePriority":1,"description":"Retain 20 release images",
+          "selection":{"tagStatus":"any","countType":"imageCountMoreThan",
+          "countNumber":20},"action":{"type":"expire"}}]}
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountOnly
+            Effect: Allow
+            Principal: {AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
+            Action:
+              - ecr:BatchCheckLayerAvailability
+              - ecr:BatchGetImage
+              - ecr:CompleteLayerUpload
+              - ecr:GetDownloadUrlForLayer
+              - ecr:InitiateLayerUpload
+              - ecr:PutImage
+              - ecr:UploadLayerPart
+
+  SourceConnection:
+    Type: AWS::CodeStarConnections::Connection
+    Properties:
+      ConnectionName: !Sub "${ProjectName}-github"
+      ProviderType: GitHub
+
+Outputs:
+  EcrRepositoryArn:
+    Value: !GetAtt ContainerRepository.Arn
+  EcrRepositoryUri:
+    Value: !GetAtt ContainerRepository.RepositoryUri
+  SourceConnectionArn:
+    Description: Authorize this connection in AWS Developer Tools before main deployment.
+    Value: !Ref SourceConnection
+

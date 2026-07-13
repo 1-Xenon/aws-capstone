@@ -1,0 +1,24 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install --disable-pip-version-check uv
+      - uv sync --all-extras --frozen
+  build:
+    commands:
+      - mkdir -p reports/security
+      - uv run bandit --recursive portal --severity-level high --confidence-level high --format json --output reports/security/bandit.json
+      - uv export --frozen --no-dev --format requirements-txt --output-file reports/security/requirements-resolved.txt
+      - uv run safety check --file reports/security/requirements-resolved.txt --full-report
+      - echo "Bandit and Safety gates passed; HIGH severity findings fail this stage"
+
+artifacts:
+  files:
+    - reports/security/**/*
+

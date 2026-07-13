@@ -1,0 +1,32 @@
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    AWS_DEFAULT_REGION: ap-southeast-1
+    AWS_ACCESS_KEY_ID: testing
+    AWS_SECRET_ACCESS_KEY: testing
+    AWS_SECURITY_TOKEN: testing
+    AWS_SESSION_TOKEN: testing
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install --disable-pip-version-check uv
+      - uv sync --all-extras --frozen
+  build:
+    commands:
+      - uv run pytest tests/integration tests/bdd --no-cov --junitxml=reports/integration-junit.xml
+      - echo "All AWS calls in integration tests were intercepted by moto"
+
+reports:
+  integration:
+    files: [reports/integration-junit.xml]
+    file-format: JUNITXML
+
+artifacts:
+  files:
+    - reports/integration-junit.xml
+

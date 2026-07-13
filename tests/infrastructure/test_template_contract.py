@@ -107,7 +107,10 @@ def test_pipeline_uses_codedeploy_ecs_blue_green(resources):
     pipeline = resources_of_type(resources, "AWS::CodePipeline::Pipeline")[0]
     deploy = pipeline["Properties"]["Stages"][5]["Actions"][0]
     assert deploy["ActionTypeId"]["Provider"] == "CodeDeployToECS"
-    assert len(resources_of_type(resources, "AWS::ElasticLoadBalancingV2::TargetGroup")) == 2
+    assert (
+        len(resources_of_type(resources, "AWS::ElasticLoadBalancingV2::TargetGroup"))
+        == 2
+    )
 
 
 @pytest.mark.integration
@@ -150,4 +153,3 @@ def test_container_receives_database_secret_not_plaintext_password(resources):
     assert {"DATABASE_USERNAME", "DATABASE_PASSWORD"} <= names
     environment_names = {entry["Name"] for entry in container["Environment"]}
     assert "DATABASE_PASSWORD" not in environment_names
-
