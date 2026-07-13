@@ -1615,3 +1615,15 @@ Outputs:
     Value: !Ref ArtifactBucket
   AuditBucketName:
     Value: !Ref AuditBucket
+  EcsClusterName:
+    Value: !Ref EcsCluster
+  EcsServiceName:
+    Value: !GetAtt EcsService.Name
+  ProductionListenerArn:
+    Value: !Ref ProductionListener
+  CodeDeployApplicationName:
+    Value: !Ref CodeDeployApplication
+  CodeDeployDeploymentGroupName:
+    Value: !Ref CodeDeployDeploymentGroup
+  ApprovalTopicArn:
+    Value: !Ref ApprovalTopic

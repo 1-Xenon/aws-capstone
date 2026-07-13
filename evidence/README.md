@@ -17,9 +17,11 @@ and deterministic PNG screenshots for:
 - CloudFormation resources;
 - a controlled drift detection and repair test;
 - all seven CodePipeline stage states;
-- the CPU, error, latency, and unhealthy-target alarms.
+- the successful CodeDeploy ECS blue-green execution;
+- the confirmed SNS approval subscription and audited `PutApprovalResult` event;
+- stable ECS service and database-backed active target health;
+- the CPU, error, latency, and unhealthy-target alarms, with no missing data.
 
-The SNS subscription confirmation and production approval remain human actions
-by design. Preserve the approval email and CodePipeline approval event with the
-submission evidence.
-
+The SNS confirmation and production approval remain human actions by design.
+The capture command verifies and records their authoritative AWS states; retain
+the original approval email alongside that generated CLI evidence.
