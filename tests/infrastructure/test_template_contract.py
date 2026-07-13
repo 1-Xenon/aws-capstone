@@ -196,6 +196,42 @@ def test_no_iam_policy_grants_all_actions(resources):
 
 
 @pytest.mark.integration
+def test_ecr_and_passrole_permissions_are_resource_and_service_scoped(resources):
+    instance_statements = resources["EcsInstanceRole"]["Properties"]["Policies"][0][
+        "PolicyDocument"
+    ]["Statement"]
+    repository_actions = {
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchGetImage",
+    }
+    matching = [
+        statement
+        for statement in instance_statements
+        if repository_actions
+        <= set(
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+    ]
+    assert len(matching) == 1
+    assert matching[0]["Resource"] == {"Ref": "EcrRepositoryArn"}
+
+    deploy_statements = resources["CodeDeployRole"]["Properties"]["Policies"][0][
+        "PolicyDocument"
+    ]["Statement"]
+    pass_role = next(
+        statement
+        for statement in deploy_statements
+        if statement["Action"] == "iam:PassRole"
+    )
+    assert pass_role["Condition"] == {
+        "StringEquals": {"iam:PassedToService": "ecs-tasks.amazonaws.com"}
+    }
+
+
+@pytest.mark.integration
 def test_buildspecs_cover_every_pipeline_quality_gate():
     expected = {
         "build.yml": ("black --check", "flake8", "pytest", "cov-fail-under=80"),
