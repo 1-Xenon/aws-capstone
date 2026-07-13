@@ -49,9 +49,10 @@ preserving one stable production node. ECS managed termination protection
 reduces task interruption risk.
 
 CodeDeploy creates a replacement task set in the green target group, exposes it
-on the authenticated 8443 test listener, shifts traffic linearly, watches the
-alarms, and retains blue for five minutes before termination. Failure, alarm, or
-operator stop automatically rolls back.
+on the authenticated 8443 test listener (permitted consistently by both the ALB
+security group and public NACL), shifts traffic linearly, watches the alarms,
+and retains blue for five minutes before termination. Failure, alarm, or operator
+stop automatically rolls back.
 
 ## Data and recovery
 
