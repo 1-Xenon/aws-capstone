@@ -150,6 +150,11 @@ def test_buildspecs_cover_every_pipeline_quality_gate():
         for marker in required:
             assert marker in contents
 
+    build = (ROOT / "buildspecs" / "build.yml").read_text(encoding="utf-8")
+    assert "ecr describe-images" in build
+    assert "imageTag=${IMAGE_TAG}" in build
+    assert "Reusing immutable image" in build
+
 
 @pytest.mark.integration
 def test_container_receives_database_secret_not_plaintext_password(resources):
