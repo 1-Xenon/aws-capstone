@@ -57,14 +57,16 @@ CONFIRM_COSTS=YES scripts/deploy.sh
 The script performs these deterministic phases:
 
 1. verifies AWS identity and cost acknowledgement;
-2. deploys `bootstrap.yaml` for the immutable ECR repository and GitHub
-   connection;
+2. deploys `bootstrap.yaml` for the immutable ECR repository, encrypted
+   template-staging bucket, and GitHub connection;
 3. stops until the GitHub owner authorizes that connection in AWS Developer
    Tools—this is a provider-required one-time human action;
 4. builds and pushes the exact Git commit as a bootstrap image;
 5. starts `certificate.yaml`, reads ACM’s validation CNAME, and upserts it in
    Cloudflare through the zone-scoped API;
-6. deploys `portal.yaml` with IAM capability and secret-safe parameters;
+6. uploads the main template through the encrypted staging bucket (required
+   because it exceeds CloudFormation's 51,200-byte direct body limit), then
+   deploys `portal.yaml` with IAM capability and secret-safe parameters;
 7. upserts the DNS-only `personnel.xenon.build` CNAME to the ALB;
 8. prints the remaining SNS confirmation and production approval actions.
 
@@ -129,15 +131,21 @@ CodeBuild, CloudFormation, S3, ECR, and Secrets Manager for residual resources.
 
 ## CloudFormation deployment commands without wrapper
 
-The wrapper is authoritative because it resolves dependency ordering. For
-diagnosis, templates can be checked without creation:
+The wrapper is authoritative because it resolves dependency ordering and
+packages the main template through S3. The small bootstrap and certificate
+templates can use the direct validation API; the main template exceeds its
+51,200-byte body limit and is validated locally with `cfn-lint` before the
+wrapper uploads it:
 
 ```bash
 aws cloudformation validate-template \
   --profile capstone-deployer --region ap-southeast-1 \
-  --template-body file://infrastructure/cloudformation/portal.yaml
+  --template-body file://infrastructure/cloudformation/bootstrap.yaml
+aws cloudformation validate-template \
+  --profile capstone-deployer --region ap-southeast-1 \
+  --template-body file://infrastructure/cloudformation/certificate.yaml
+uv run cfn-lint infrastructure/cloudformation/portal.yaml
 ```
 
 Do not hand-create a replacement resource to work around a failed stack. Fix the
 template or script, validate, and redeploy so drift remains meaningful.
-

@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Zero-dependency bootstrap resources required before the main portal stack:
-  immutable ECR repository and GitHub CodeConnections connection.
+  encrypted template staging, immutable ECR, and GitHub CodeConnections.
 
 Parameters:
   ProjectName:
@@ -10,6 +10,42 @@ Parameters:
     AllowedPattern: "[a-z0-9-]+"
 
 Resources:
+  TemplateBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpirePackagedTemplates
+            Status: Enabled
+            ExpirationInDays: 7
+            NoncurrentVersionExpiration: {NoncurrentDays: 7}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+
+  TemplateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref TemplateBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: RequireTls
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt TemplateBucket.Arn
+              - !Sub "${TemplateBucket.Arn}/*"
+            Condition: {Bool: {aws:SecureTransport: "false"}}
+
   ContainerRepository:
     Type: AWS::ECR::Repository
     DeletionPolicy: Retain
@@ -46,6 +82,9 @@ Resources:
       ProviderType: GitHub
 
 Outputs:
+  TemplateBucketName:
+    Description: Encrypted staging bucket for templates above the API body-size limit.
+    Value: !Ref TemplateBucket
   EcrRepositoryArn:
     Value: !GetAtt ContainerRepository.Arn
   EcrRepositoryUri:
@@ -53,4 +92,3 @@ Outputs:
   SourceConnectionArn:
     Description: Authorize this connection in AWS Developer Tools before main deployment.
     Value: !Ref SourceConnection
-

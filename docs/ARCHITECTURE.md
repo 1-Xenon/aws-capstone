@@ -82,7 +82,8 @@ retains audit records for seven years.
 ### Operational excellence
 
 - Three CloudFormation templates and idempotent scripts; no console-created
-  resources.
+  resources. The encrypted bootstrap bucket stages the main template above
+  CloudFormation's direct API body limit and expires versions after seven days.
 - Contract tests plus `cfn-lint` run before deployment.
 - Controlled drift creation, detection, evidence capture, repair, and a complete
   teardown runbook.
