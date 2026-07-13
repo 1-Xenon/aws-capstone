@@ -19,9 +19,15 @@ phases:
     commands:
       - export IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:-manual}"
       - export IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+      - export ECR_REPOSITORY_NAME="${ECR_REPOSITORY_URI#*/}"
       - aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY_URI%/*}"
       - docker build --pull --tag "${IMAGE_URI}" .
-      - docker push "${IMAGE_URI}"
+      - |
+        if aws ecr describe-images --repository-name "${ECR_REPOSITORY_NAME}" --image-ids "imageTag=${IMAGE_TAG}" >/dev/null 2>&1; then
+          echo "Reusing immutable image ${IMAGE_URI}"
+        else
+          docker push "${IMAGE_URI}"
+        fi
       - aws ecs describe-task-definition --task-definition "${ECS_TASK_FAMILY}" --query taskDefinition > current-taskdef.json
       - uv run python scripts/render_deployment.py current-taskdef.json taskdef.json
       - printf '{"ImageURI":"%s"}' "${IMAGE_URI}" > imageDetail.json
@@ -47,4 +53,3 @@ reports:
 cache:
   paths:
     - /root/.cache/uv/**/*
-

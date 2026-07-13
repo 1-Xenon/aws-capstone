@@ -23,6 +23,10 @@ Build emits:
 - `appspec.yaml` describing the `web:8080` target service;
 - JUnit and Cobertura reports in CodeBuild report groups.
 
+The image tag is the full source commit. Every run still rebuilds the container;
+if an immutable image for that exact commit already exists, a retry reuses it
+instead of attempting a forbidden retag/push.
+
 Security and integration stages preserve their JSON/text and JUnit evidence.
 The Verify stage preserves service, listener, target-health, and alarm JSON under
 `evidence/live/post-deploy` for the live evidence bundle.
