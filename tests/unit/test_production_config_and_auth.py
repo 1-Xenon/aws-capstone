@@ -10,10 +10,13 @@ from portal.config import database_url_from_environment
 
 
 def unsigned_claims(claims: dict) -> str:
-    encode = lambda value: base64.urlsafe_b64encode(  # noqa: E731
-        json.dumps(value).encode()
-    ).decode().rstrip("=")
-    return f"{encode({'alg': 'ES256', 'typ': 'JWT'})}.{encode(claims)}.signature"
+    encode = (
+        lambda value: base64.urlsafe_b64encode(json.dumps(value).encode())  # noqa: E731
+        .decode()
+        .rstrip("=")
+    )
+    signature = base64.urlsafe_b64encode(b"test-signature").decode().rstrip("=")
+    return f"{encode({'alg': 'ES256', 'typ': 'JWT'})}.{encode(claims)}.{signature}"
 
 
 def test_database_url_uses_secret_values_and_escapes_password():
@@ -80,4 +83,3 @@ def test_non_officer_cognito_group_maps_to_user():
         identity = current_identity()
     assert identity["role"] == "User"
     assert identity["display_name"] == "alex@example.test"
-

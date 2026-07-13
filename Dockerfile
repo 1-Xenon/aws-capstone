@@ -29,5 +29,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--access-logfile", "-", "--error-logfile", "-", "portal.wsgi:app"]
-
+CMD ["sh", "-c", "flask --app portal.wsgi init-db && exec gunicorn --bind 0.0.0.0:8080 --workers 2 --threads 4 --access-logfile - --error-logfile - portal.wsgi:app"]

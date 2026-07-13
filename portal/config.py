@@ -1,11 +1,32 @@
 import os
+from urllib.parse import quote_plus
+
+
+def database_url_from_environment(environ=None) -> str:
+    values = environ if environ is not None else os.environ
+    explicit = values.get("DATABASE_URL")
+    if explicit:
+        return explicit
+    host = values.get("DATABASE_HOST")
+    if not host:
+        return "sqlite:////tmp/army-personnel-portal.db"
+    required = ["DATABASE_NAME", "DATABASE_USERNAME", "DATABASE_PASSWORD"]
+    missing = [name for name in required if not values.get(name)]
+    if missing:
+        raise RuntimeError(f"Missing database configuration: {', '.join(missing)}")
+    username = quote_plus(values["DATABASE_USERNAME"])
+    password = quote_plus(values["DATABASE_PASSWORD"])
+    port = values.get("DATABASE_PORT", "5432")
+    name = quote_plus(values["DATABASE_NAME"])
+    return (
+        f"postgresql+psycopg://{username}:{password}@{host}:{port}/{name}"
+        "?sslmode=require"
+    )
 
 
 class Config:
     SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "replace-through-secrets-manager")
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", "sqlite:////tmp/army-personnel-portal.db"
-    )
+    SQLALCHEMY_DATABASE_URI = database_url_from_environment()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     ENVIRONMENT = os.getenv("PORTAL_ENVIRONMENT", "local")

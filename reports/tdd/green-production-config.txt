@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.6.0
+rootdir: /home/cds/projects/aws-capstone
+configfile: pyproject.toml
+testpaths: tests
+plugins: bdd-8.1.0, cov-6.3.0, anyio-4.14.2
+collected 40 items
+
+tests/bdd/test_leave_steps.py ...                                        [  7%]
+tests/bdd/test_profile_steps.py ...                                      [ 15%]
+tests/infrastructure/test_template_contract.py ..........                [ 40%]
+tests/integration/test_aws_adapters.py .....                             [ 52%]
+tests/integration/test_portal_routes.py .....                            [ 65%]
+tests/unit/test_leave_service.py .......                                 [ 82%]
+tests/unit/test_production_config_and_auth.py ....                       [ 92%]
+tests/unit/test_profile_service.py ...                                   [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                       Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------
+portal/__init__.py            37      1      2      1    95%   17->20, 70
+portal/auth.py                42      8     14      4    75%   24, 35-36, 38, 41, 55-57
+portal/config.py              27      1      6      1    94%   16
+portal/repositories.py        39      2      6      2    91%   42, 55
+portal/routes.py             100     28     10      1    70%   39, 45-48, 57, 72-74, 107-114, 145-147, 153-167, 172-173
+portal/services/leave.py      44      4     16      4    87%   58, 60, 76, 89
+----------------------------------------------------------------------
+TOTAL                        399     44     62     13    86%
+
+6 files skipped due to complete coverage.
+Coverage HTML written to dir reports/coverage-html
+Coverage XML written to file reports/coverage.xml
+Required test coverage of 80% reached. Total coverage: 86.33%
+============================== 40 passed in 3.15s ==============================

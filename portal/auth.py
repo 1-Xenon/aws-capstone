@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import wraps
 
+import jwt
 from flask import abort, current_app, g, redirect, request, session, url_for
 
 
@@ -18,19 +19,30 @@ def current_identity() -> dict | None:
         return identity
 
     subject = request.headers.get("x-amzn-oidc-identity")
-    claims = request.headers.get("x-amzn-oidc-data")
-    if not subject or not claims:
+    encoded_claims = request.headers.get("x-amzn-oidc-data")
+    if not subject or not encoded_claims:
         return None
 
-    # The ALB performs authentication before forwarding. Do not accept caller-
-    # supplied role headers: role mapping is fixed to Cognito group information
-    # injected by deployment middleware in the trusted private network.
-    role = request.headers.get("x-portal-role", "User")
-    if role not in {"User", "Officer"}:
-        abort(403)
+    # The ALB authenticates and overwrites its reserved x-amzn-oidc-* headers;
+    # the ECS security group accepts requests only from that ALB. Authorization
+    # is derived from Cognito claims, never from a caller-controlled role header.
+    try:
+        claims = jwt.decode(
+            encoded_claims,
+            options={"verify_signature": False, "verify_aud": False},
+            algorithms=["ES256"],
+        )
+    except jwt.InvalidTokenError:
+        abort(401)
+    if claims.get("sub") and claims["sub"] != subject:
+        abort(401)
+    groups = claims.get("cognito:groups", [])
+    if isinstance(groups, str):
+        groups = [groups]
+    role = "Officer" if "Officer" in groups else "User"
     return {
-        "service_number": subject,
-        "display_name": request.headers.get("x-portal-display-name", subject),
+        "service_number": claims.get("custom:service_number", subject),
+        "display_name": claims.get("name") or claims.get("email") or subject,
         "role": role,
     }
 
