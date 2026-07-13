@@ -73,6 +73,22 @@ def test_private_app_nacl_allows_nat_https_return_traffic(resources):
 
 
 @pytest.mark.integration
+def test_public_nacl_allows_production_and_blue_green_test_listeners(resources):
+    entries = resources_of_type(resources, "AWS::EC2::NetworkAclEntry")
+    ingress_ports = {
+        entry["Properties"]["PortRange"]["From"]
+        for entry in entries
+        if entry["Properties"].get("NetworkAclId") == {"Ref": "PublicNetworkAcl"}
+        and entry["Properties"].get("Egress", False) is False
+        and entry["Properties"].get("Protocol") == 6
+        and entry["Properties"].get("CidrBlock") == "0.0.0.0/0"
+        and entry["Properties"].get("PortRange", {}).get("From")
+        == entry["Properties"].get("PortRange", {}).get("To")
+    }
+    assert {443, 8443} <= ingress_ports
+
+
+@pytest.mark.integration
 def test_ecs_capacity_is_backed_by_resilient_auto_scaling(resources):
     groups = resources_of_type(resources, "AWS::AutoScaling::AutoScalingGroup")
     assert len(groups) == 1
