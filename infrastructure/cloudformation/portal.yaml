@@ -250,6 +250,15 @@ Resources:
       RuleAction: allow
       CidrBlock: 0.0.0.0/0
       PortRange: {From: 443, To: 443}
+  PublicAclIngressTestHttps:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref PublicNetworkAcl
+      RuleNumber: 105
+      Protocol: 6
+      RuleAction: allow
+      CidrBlock: 0.0.0.0/0
+      PortRange: {From: 8443, To: 8443}
   PublicAclIngressEphemeral:
     Type: AWS::EC2::NetworkAclEntry
     Properties:
