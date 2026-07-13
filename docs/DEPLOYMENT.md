@@ -126,9 +126,10 @@ unset CLOUDFLARE_API_TOKEN SAFETY_API_KEY
 ```
 
 The script disables deliberate RDS/ALB deletion protection, deletes the main
-stack, empties versioned retained buckets, deletes final demonstration snapshots,
-removes the retained ECR repository, and deletes certificate/bootstrap stacks.
-DNS records are harmless and free but may be removed in Cloudflare after review.
+stack, empties and explicitly deletes its versioned retained buckets, deletes
+final demonstration snapshots, removes the retained ECR repository, and deletes
+certificate/bootstrap stacks. DNS records are harmless and free but may be
+removed in Cloudflare after review.
 
 Finally check AWS Billing, Cost Explorer, RDS, EC2, VPC, ELB, NAT Gateways,
 CodeBuild, CloudFormation, S3, ECR, and Secrets Manager for residual resources.
