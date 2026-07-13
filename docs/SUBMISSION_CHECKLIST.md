@@ -25,14 +25,14 @@ exist only after the owner authorises AWS spend.
 - [x] Multi-AZ encrypted RDS, minimum-two ASG/tasks and horizontal scaling
 - [x] CPU, error, latency and unhealthy-target alarms plus dashboard
 - [x] Mixed on-demand/Spot and S3/ECR lifecycle policies
-- [x] `cfn-lint` clean and 20 infrastructure contracts pass
+- [x] `cfn-lint` clean and 22 infrastructure/evidence contracts pass
 - [ ] Deploy stack successfully during paid evidence window
 - [ ] Run controlled drift test and retain generated PNG/JSON evidence
 
 ## Stage 3 — verified locally
 
-- [x] 57 collected tests, exceeding all numeric minima
-- [x] 17 unit and 14 application/AWS integration tests
+- [x] 65 collected tests, exceeding all numeric minima
+- [x] 23 unit and 14 application/AWS integration tests
 - [x] Six BDD scenarios in two feature files traced to Stage 1
 - [x] All AWS integration calls mocked with Moto
 - [x] 84.15% branch-aware coverage with enforced 80% gate
@@ -50,6 +50,8 @@ exist only after the owner authorises AWS spend.
 - [x] SNS manual approval before deploy with no bypass stage
 - [x] CodeDeploy ECS blue-green with two target groups/test listener/rollback
 - [x] Post-deploy database health and alarm verification
+- [x] Exact-execution evidence validator for stack status, dashboard, pipeline
+      actions, audit logs, approval recipient/event and CodeDeploy execution
 - [x] Secrets Manager injection and no hard-coded credentials
 - [x] CodeBuild, pipeline state, CloudTrail and S3 audit logging
 - [x] GitHub `main` protection confirmed with strict `Quality Gate`, enforced
@@ -63,6 +65,7 @@ exist only after the owner authorises AWS spend.
 - [ ] Confirm SNS subscription
 - [ ] Execute and manually approve one production pipeline
 - [ ] Capture successful seven-stage and blue-green evidence
+- [ ] Capture controlled `DRIFTED` and repaired `IN_SYNC` results
 
 ## Final quality gate
 
