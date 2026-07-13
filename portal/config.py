@@ -30,6 +30,10 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     ENVIRONMENT = os.getenv("PORTAL_ENVIRONMENT", "local")
+    SESSION_COOKIE_SECURE = ENVIRONMENT != "local"
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    WTF_CSRF_TIME_LIMIT = 3600
     AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-1")
     EXPECTED_ALB_ARN = os.getenv("EXPECTED_ALB_ARN", "")
     COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")

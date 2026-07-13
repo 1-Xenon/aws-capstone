@@ -7,7 +7,7 @@ from flask import Flask, g, request
 from sqlalchemy import text
 
 from portal.config import Config
-from portal.extensions import db
+from portal.extensions import csrf, db
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -62,6 +62,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             "default-src 'self'; style-src 'self'; img-src 'self' data:"
         )
         return response
+
+    csrf.init_app(app)
 
     @app.cli.command("init-db")
     def init_db_command():

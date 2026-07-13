@@ -15,6 +15,7 @@ incident process, vulnerability SLA, and authority to operate.
 | Stolen user credentials | Cognito, optional TOTP MFA, HTTPS, short ALB session | Enforce MFA and organisational identity federation for real use |
 | User reads another profile/order | Service-number claim, route scoping, ownership tests | Add database row-level security for higher assurance |
 | User spoofs Officer role | ALB identity token and Cognito access token signatures/issuers verified; role derives only from the access token's group claim; ECS reachable only from ALB | Rotate sessions and add organisational identity assurance for real use |
+| Cross-site request submits a mutation | Global CSRF validation and per-form session token on every POST; secure, HTTP-only, SameSite session cookie | Preserve origin controls if a separate frontend is introduced |
 | SQL injection | SQLAlchemy parameters, strict validators | Continue SAST and dependency scanning |
 | Secret disclosure | RDS-managed password, Secrets Manager injection, NoEcho parameter, `.gitignore`, least-privilege secret access | Rotate Safety key and app signing secret after evidence window |
 | Internet access to app/database | Public ALB only; no public IP for tasks/DB; isolated DB routes; SG + NACL | Restrict public ALB CIDR or add WAF for an organisational deployment |
