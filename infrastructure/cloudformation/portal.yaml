@@ -333,6 +333,7 @@ Resources:
         - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
         - {IpProtocol: tcp, FromPort: 8443, ToPort: 8443, CidrIp: 0.0.0.0/0}
       SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
         - IpProtocol: tcp
           FromPort: 8080
           ToPort: 8080
@@ -728,6 +729,8 @@ Resources:
             - {Name: DATABASE_HOST, Value: !GetAtt Database.Endpoint.Address}
             - {Name: DATABASE_PORT, Value: !GetAtt Database.Endpoint.Port}
             - {Name: DATABASE_NAME, Value: personnel}
+            - {Name: EXPECTED_ALB_ARN, Value: !Ref ApplicationLoadBalancer}
+            - {Name: COGNITO_CLIENT_ID, Value: !Ref UserPoolClient}
             - {Name: DEMO_AUTH_ENABLED, Value: "false"}
             - {Name: SEED_DEMO_DATA, Value: "true"}
           Secrets:
@@ -1150,6 +1153,9 @@ Resources:
                 Action: [lambda:InvokeFunction, cloudwatch:DescribeAlarms]
                 Resource: "*"
               - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub "${ArtifactBucket.Arn}/*"
+              - Effect: Allow
                 Action: iam:PassRole
                 Resource: [!GetAtt TaskExecutionRole.Arn, !GetAtt TaskRole.Arn]
 
@@ -1239,6 +1245,14 @@ Resources:
                 Resource:
                   - !GetAtt Database.MasterUserSecret.SecretArn
                   - !Ref SafetyApiKeySecret
+              - Effect: Allow
+                Action:
+                  - codebuild:CreateReportGroup
+                  - codebuild:CreateReport
+                  - codebuild:UpdateReport
+                  - codebuild:BatchPutTestCases
+                  - codebuild:BatchPutCodeCoverages
+                Resource: !Sub "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:report-group/${ProjectName}-*"
 
   BuildLogGroup:
     Type: AWS::Logs::LogGroup
@@ -1396,8 +1410,14 @@ Resources:
                 Action: [sns:Publish]
                 Resource: !Ref ApprovalTopic
               - Effect: Allow
+                Action: [ecs:RegisterTaskDefinition]
+                Resource: "*"
+              - Effect: Allow
                 Action: [iam:PassRole]
                 Resource: [!GetAtt TaskExecutionRole.Arn, !GetAtt TaskRole.Arn]
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
 
   DeliveryPipeline:
     Type: AWS::CodePipeline::Pipeline

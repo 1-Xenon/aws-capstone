@@ -14,7 +14,7 @@ incident process, vulnerability SLA, and authority to operate.
 |---|---|---|
 | Stolen user credentials | Cognito, optional TOTP MFA, HTTPS, short ALB session | Enforce MFA and organisational identity federation for real use |
 | User reads another profile/order | Service-number claim, route scoping, ownership tests | Add database row-level security for higher assurance |
-| User spoofs Officer role | Role derived from Cognito group claim; caller role header ignored; ECS reachable only from ALB | Validate ALB JWT signature inside the app for defence in depth before real use |
+| User spoofs Officer role | ALB ES256 signature, signer ARN, Cognito client, expiry and subject verified; role derives only from the group claim; ECS reachable only from ALB | Rotate sessions and add organisational identity assurance for real use |
 | SQL injection | SQLAlchemy parameters, strict validators | Continue SAST and dependency scanning |
 | Secret disclosure | RDS-managed password, Secrets Manager injection, NoEcho parameter, `.gitignore`, least-privilege secret access | Rotate Safety key and app signing secret after evidence window |
 | Internet access to app/database | Public ALB only; no public IP for tasks/DB; isolated DB routes; SG + NACL | Restrict public ALB CIDR or add WAF for an organisational deployment |
@@ -30,9 +30,10 @@ CloudFormation defines separate trust boundaries:
 - task execution role: pull the one repository, write the one log group, read the
   database and application secrets;
 - task role: application metric namespace only;
-- CodeBuild role: artifact access, ECR publishing, task description, alarm read;
-- CodeDeploy role: ECS task-set and target-group traffic shifting plus PassRole
-  only for the two task roles;
+- CodeBuild role: artifact access, ECR publishing, task description, alarm read,
+  and scoped test/coverage report publication;
+- CodeDeploy role: ECS task-set and target-group traffic shifting, deployment
+  artifact read, plus PassRole only for the two task roles;
 - CodePipeline role: use one connection, invoke four projects, publish one SNS
   topic, deploy one application;
 - EventBridge role: write pipeline state events to one log group.
@@ -40,6 +41,17 @@ CloudFormation defines separate trust boundaries:
 No IAM statement grants `Action: "*"`; this invariant is enforced by template
 contract tests. Some AWS control-plane actions require `Resource: "*"` because
 the service does not support resource-level scoping; actions remain enumerated.
+
+## ALB claim verification
+
+The task receives the exact ALB ARN and Cognito client ID from CloudFormation.
+For every production identity token, the application requires ES256, compares
+the token's `signer` and `client` headers, fetches the named public key only from
+the regional AWS ALB HTTPS endpoint, verifies its signature and expiry, and
+matches the signed subject to `x-amzn-oidc-identity`. Keys are bounded and cached;
+malformed, expired, wrongly signed, or wrongly issued tokens return HTTP 401.
+The ALB security group permits HTTPS egress to Cognito's public token/user-info
+endpoints, while backend ingress remains restricted to the ALB security group.
 
 ## Security scanning
 

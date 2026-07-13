@@ -31,4 +31,6 @@ class Config:
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     ENVIRONMENT = os.getenv("PORTAL_ENVIRONMENT", "local")
     AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-1")
+    EXPECTED_ALB_ARN = os.getenv("EXPECTED_ALB_ARN", "")
+    COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
     DEMO_AUTH_ENABLED = os.getenv("DEMO_AUTH_ENABLED", "false").lower() == "true"

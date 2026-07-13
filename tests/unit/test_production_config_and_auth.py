@@ -133,7 +133,10 @@ def test_alb_claim_with_wrong_signer_is_rejected(alb_keys):
     token = signed_claims(
         alb_keys,
         {"sub": "cognito-subject", "cognito:groups": ["Officer"]},
-        signer="arn:aws:elasticloadbalancing:ap-southeast-1:999999999999:loadbalancer/app/attacker/id",
+        signer=(
+            "arn:aws:elasticloadbalancing:ap-southeast-1:999999999999:"
+            "loadbalancer/app/attacker/id"
+        ),
     )
     headers = {
         "x-amzn-oidc-identity": "cognito-subject",
