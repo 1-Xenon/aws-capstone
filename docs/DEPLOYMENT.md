@@ -32,6 +32,8 @@ uv run flake8 portal tests scripts
 uv run pytest
 uv run bandit --recursive portal --severity-level high --confidence-level high
 uv run cfn-lint infrastructure/cloudformation/*.yaml
+# Requires a local Docker daemon; the protected GitHub gate runs this as well.
+scripts/verify-container.sh
 ```
 
 Do not proceed unless every command succeeds.

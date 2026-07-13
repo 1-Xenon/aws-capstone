@@ -33,7 +33,7 @@ run proves that it deployed and operated successfully.
 | Specification requirement | Implementation and proof path | Status |
 |---|---|---|
 | Editable AWS architecture diagram | diagrams.net source plus SVG export, both parsed by the verifier | **PROVEN — local** |
-| VPC, subnets, routes, NACLs and security groups | `portal.yaml` and 22 infrastructure contracts | **PROVEN — local** |
+| VPC, subnets, routes, NACLs and security groups | `portal.yaml` and 23 infrastructure contracts | **PROVEN — local** |
 | ECS on EC2 with Auto Scaling | ECS capacity provider, minimum-two ASG and service tasks across two AZs | **PROVEN — local** |
 | Private app and database tiers | No public task/database IPs; app NAT egress; isolated DB routes; SG-to-SG database access | **PROVEN — local** |
 | Multi-AZ encrypted PostgreSQL | RDS Multi-AZ, gp3, encryption, managed secret, deletion protection and final snapshot policy | **PROVEN — local** |
@@ -48,14 +48,14 @@ run proves that it deployed and operated successfully.
 
 | Specification requirement | Authoritative evidence | Status |
 |---|---|---|
-| At least 15 tests | 65 collected tests | **PROVEN — local** |
+| At least 15 tests | 66 collected tests | **PROVEN — local** |
 | At least five unit tests | 23 unit tests | **PROVEN — local** |
 | At least five integration tests with mocked AWS | 14 application/AWS integration tests; Moto and synthetic credentials isolate AWS | **PROVEN — local** |
 | At least three BDD scenarios over two Stage 1 stories | Six scenarios across two Gherkin feature files | **PROVEN — local** |
 | At least 80% application coverage | 84.15% branch-aware coverage; pytest fails below 80% | **PROVEN — local** |
 | HTML coverage report under reports | `reports/coverage-html/index.html` | **PROVEN — local** |
 | Black, Flake8 and pytest pre-commit hooks | `.pre-commit-config.yaml` plus repository Quality Gate | **PROVEN — local** |
-| Tests before implementation | 21 explicit `test(RED)` commits precede their paired `GREEN` commits | **PROVEN — GitHub** |
+| Tests before implementation | 22 explicit `test(RED)` commits precede their paired `GREEN` commits | **PROVEN — GitHub** |
 
 ## Stage 4 — seven-stage CI/CD
 
@@ -64,6 +64,7 @@ run proves that it deployed and operated successfully.
 | GitHub source and protected main | Strict required `Quality Gate`, admin enforcement, linear history, no force-push/delete | **PROVEN — GitHub** |
 | Automatic push-to-main trigger | CodeConnections source uses `main` and `DetectChanges: true` | **PROVEN — local** |
 | Build installs, lints and unit-tests | CodeBuild buildspec uses locked dependencies, Black, Flake8 and pytest | **PROVEN — local** |
+| Production container is runnable and non-root | Required GitHub Quality Gate builds the Dockerfile, starts Gunicorn, waits for Docker health, proves UID 999 and checks exact `/health` JSON | **PROVEN — GitHub** |
 | Bandit HIGH and Safety failure gates | Security buildspec runs both as failing commands; Safety key comes from Secrets Manager | **PROVEN — local** |
 | Mocked integration and BDD stage | Dedicated CodeBuild project/buildspec with synthetic AWS credentials | **PROVEN — local** |
 | Manual approval with SNS before production | Stage 5 manual action publishes to the configured encrypted SNS topic | **PROVEN — local** |
@@ -84,12 +85,14 @@ currently stops on CodeDeploy with `SubscriptionRequiredException` in account
 which exposes only selected services. Do not upgrade it or open a deployment
 window without the owner's explicit cost decision.
 
-The execution host also lacks Docker. Cloudflare and Safety tokens are
-intentionally absent from the current shell; they must be entered through
-hidden prompts only for the live window. AWS additionally requires three human
-actions that automation must not bypass: authorize the GitHub connection,
-confirm the SNS email subscription, and approve Stage 5 after reviewing the
-reports.
+The current WSL execution host still lacks a privileged Docker daemon, although
+the required GitHub Quality Gate now proves the production image builds and
+runs correctly at zero AWS cost. The eventual deployment host needs Docker.
+Cloudflare and Safety tokens are intentionally absent from the current shell;
+they must be entered through hidden prompts only for the live window. AWS also
+requires three human actions that automation must not bypass: authorize the
+GitHub connection, confirm the SNS email subscription, and approve Stage 5
+after reviewing the reports.
 
 ## Commands that close the remaining proof gap
 

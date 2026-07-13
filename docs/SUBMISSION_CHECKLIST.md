@@ -25,13 +25,13 @@ exist only after the owner authorises AWS spend.
 - [x] Multi-AZ encrypted RDS, minimum-two ASG/tasks and horizontal scaling
 - [x] CPU, error, latency and unhealthy-target alarms plus dashboard
 - [x] Mixed on-demand/Spot and S3/ECR lifecycle policies
-- [x] `cfn-lint` clean and 22 infrastructure/evidence contracts pass
+- [x] `cfn-lint` clean and 23 infrastructure/evidence/container contracts pass
 - [ ] Deploy stack successfully during paid evidence window
 - [ ] Run controlled drift test and retain generated PNG/JSON evidence
 
 ## Stage 3 — verified locally
 
-- [x] 65 collected tests, exceeding all numeric minima
+- [x] 66 collected tests, exceeding all numeric minima
 - [x] 23 unit and 14 application/AWS integration tests
 - [x] Six BDD scenarios in two feature files traced to Stage 1
 - [x] All AWS integration calls mocked with Moto
@@ -52,6 +52,8 @@ exist only after the owner authorises AWS spend.
 - [x] Post-deploy database health and alarm verification
 - [x] Exact-execution evidence validator for stack status, dashboard, pipeline
       actions, audit logs, approval recipient/event and CodeDeploy execution
+- [x] Protected Quality Gate builds and starts the production image, proves the
+      process is non-root and validates database-backed `/health`
 - [x] Secrets Manager injection and no hard-coded credentials
 - [x] CodeBuild, pipeline state, CloudTrail and S3 audit logging
 - [x] GitHub `main` protection confirmed with strict `Quality Gate`, enforced
