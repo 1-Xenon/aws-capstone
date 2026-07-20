@@ -52,7 +52,12 @@ def cognito_keys(monkeypatch):
     return private_key
 
 
-def signed_claims(private_key, claims: dict, signer=EXPECTED_SIGNER) -> str:
+def signed_claims(
+    private_key,
+    claims: dict,
+    signer=EXPECTED_SIGNER,
+    client=EXPECTED_CLIENT,
+) -> str:
     payload = {
         "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
         **claims,
@@ -64,18 +69,25 @@ def signed_claims(private_key, claims: dict, signer=EXPECTED_SIGNER) -> str:
         headers={
             "kid": "test-key-id",
             "signer": signer,
-            "client": EXPECTED_CLIENT,
+            "client": client,
         },
     )
 
 
-def signed_access_token(private_key, groups: list[str]) -> str:
+def signed_access_token(
+    private_key,
+    groups: list[str],
+    *,
+    issuer=EXPECTED_ISSUER,
+    client=EXPECTED_CLIENT,
+    subject="cognito-subject",
+) -> str:
     return jwt.encode(
         {
-            "sub": "cognito-subject",
+            "sub": subject,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
-            "iss": EXPECTED_ISSUER,
-            "client_id": EXPECTED_CLIENT,
+            "iss": issuer,
+            "client_id": client,
             "token_use": "access",
             "cognito:groups": groups,
         },
@@ -115,6 +127,20 @@ def test_database_url_uses_secret_values_and_escapes_password():
 def test_explicit_database_url_takes_precedence():
     assert database_url_from_environment({"DATABASE_URL": "sqlite:///local.db"}) == (
         "sqlite:///local.db"
+    )
+
+
+def test_database_sslmode_can_be_overridden_for_local_emulator():
+    environ = {
+        "DATABASE_HOST": "floci",
+        "DATABASE_PORT": "7001",
+        "DATABASE_NAME": "personnel",
+        "DATABASE_USERNAME": "portal_admin",
+        "DATABASE_PASSWORD": "local-password",
+        "DATABASE_SSLMODE": "disable",
+    }
+    assert database_url_from_environment(environ).endswith(
+        "@floci:7001/personnel?sslmode=disable"
     )
 
 
@@ -212,6 +238,73 @@ def test_cognito_access_token_with_tampered_signature_is_rejected(
         "x-amzn-oidc-identity": "cognito-subject",
         "x-amzn-oidc-data": token,
         "x-amzn-oidc-accesstoken": signed_access_token(attacker_key, ["Officer"]),
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
+        current_identity()
+
+
+def test_partial_alb_header_contract_is_rejected():
+    app = authenticated_app()
+    with (
+        app.test_request_context(headers={"x-amzn-oidc-identity": "cognito-subject"}),
+        pytest.raises(Unauthorized),
+    ):
+        current_identity()
+
+
+def test_expired_alb_claim_is_rejected(alb_keys, cognito_keys):
+    app = authenticated_app()
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": signed_claims(
+            alb_keys,
+            {
+                "sub": "cognito-subject",
+                "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+            },
+        ),
+        "x-amzn-oidc-accesstoken": signed_access_token(cognito_keys, ["User"]),
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
+        current_identity()
+
+
+def test_alb_claim_with_wrong_client_is_rejected(alb_keys, cognito_keys):
+    app = authenticated_app()
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": signed_claims(
+            alb_keys,
+            {"sub": "cognito-subject"},
+            client="attacker-client",
+        ),
+        "x-amzn-oidc-accesstoken": signed_access_token(cognito_keys, ["User"]),
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
+        current_identity()
+
+
+def test_cognito_token_with_wrong_issuer_is_rejected(alb_keys, cognito_keys):
+    app = authenticated_app()
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": signed_claims(alb_keys, {"sub": "cognito-subject"}),
+        "x-amzn-oidc-accesstoken": signed_access_token(
+            cognito_keys,
+            ["User"],
+            issuer="https://cognito-idp.ap-southeast-1.amazonaws.com/wrong",
+        ),
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
+        current_identity()
+
+
+def test_mismatched_forwarded_subject_is_rejected(alb_keys, cognito_keys):
+    app = authenticated_app()
+    headers = {
+        "x-amzn-oidc-identity": "different-subject",
+        "x-amzn-oidc-data": signed_claims(alb_keys, {"sub": "cognito-subject"}),
+        "x-amzn-oidc-accesstoken": signed_access_token(cognito_keys, ["User"]),
     }
     with app.test_request_context(headers=headers), pytest.raises(Unauthorized):
         current_identity()

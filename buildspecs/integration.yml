@@ -15,18 +15,38 @@ phases:
     runtime-versions:
       python: 3.12
     commands:
-      - pip install --disable-pip-version-check uv
-      - uv sync --all-extras --frozen
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          python --version
+        else
+          pip install --disable-pip-version-check uv
+          uv sync --all-extras --frozen
+        fi
   pre_build:
     commands:
-      - docker run --detach --name portal-floci --publish 127.0.0.1:4566:4566 --env FLOCI_DEFAULT_REGION=ap-southeast-1 --env FLOCI_STORAGE_MODE=memory floci/floci:1.5.33
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          python -c 'import os,urllib.request; urllib.request.urlopen(os.environ["FLOCI_ENDPOINT_URL"] + "/_floci/health", timeout=5)'
+        else
+          docker run --detach --name portal-floci --publish 127.0.0.1:4566:4566 --env FLOCI_DEFAULT_REGION=ap-southeast-1 --env FLOCI_STORAGE_MODE=memory floci/floci:1.5.33
+        fi
   build:
     commands:
-      - uv run pytest tests/integration tests/bdd --no-cov --junitxml=reports/integration-junit.xml
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          pytest tests/integration tests/bdd --no-cov --junitxml=reports/integration-junit.xml
+        else
+          uv run pytest tests/integration tests/bdd --no-cov --junitxml=reports/integration-junit.xml
+        fi
       - echo "AWS adapters passed both Moto isolation and Floci HTTP contract tests"
   post_build:
     commands:
-      - docker logs portal-floci > reports/floci.log 2>&1 || true
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          python -c 'import os,urllib.request; print(urllib.request.urlopen(os.environ["FLOCI_ENDPOINT_URL"] + "/_floci/health", timeout=5).read().decode())' > reports/floci.log
+        else
+          docker logs portal-floci > reports/floci.log 2>&1 || true
+        fi
     finally:
       - docker rm --force portal-floci || true
 
@@ -39,4 +59,5 @@ artifacts:
   files:
     - reports/integration-junit.xml
     - reports/floci.log
+  name: integration-output
 

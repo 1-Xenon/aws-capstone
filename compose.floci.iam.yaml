@@ -1,0 +1,4 @@
+services:
+  floci:
+    environment:
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "true"

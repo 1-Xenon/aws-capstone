@@ -8,32 +8,57 @@ phases:
     runtime-versions:
       python: 3.12
     commands:
-      - pip install --disable-pip-version-check uv
-      - uv sync --all-extras --frozen
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          python --version
+        else
+          pip install --disable-pip-version-check uv
+          uv sync --all-extras --frozen
+        fi
   pre_build:
     commands:
-      - uv run black --check portal tests scripts
-      - uv run flake8 portal tests scripts
-      - uv run pytest --cov-fail-under=80 --junitxml=reports/junit.xml
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          black --check portal tests scripts
+          flake8 portal tests scripts
+          pytest --cov-fail-under=80 --junitxml=reports/junit.xml
+        else
+          uv run black --check portal tests scripts
+          uv run flake8 portal tests scripts
+          uv run pytest --cov-fail-under=80 --junitxml=reports/junit.xml
+        fi
   build:
     commands:
-      - export IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:-manual}"
-      - export IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
-      - export ECR_REPOSITORY_NAME="${ECR_REPOSITORY_URI#*/}"
-      - aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY_URI%/*}"
-      - docker build --pull --tag "${IMAGE_URI}" .
       - |
-        if aws ecr describe-images --repository-name "${ECR_REPOSITORY_NAME}" --image-ids "imageTag=${IMAGE_TAG}" >/dev/null 2>&1; then
-          echo "Reusing immutable image ${IMAGE_URI}"
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          export IMAGE_TAG="floci-${CODEBUILD_BUILD_NUMBER:-manual}"
+          export IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+          python scripts/floci_ecr.py --source army-personnel-portal:floci --repository-uri "${ECR_REPOSITORY_URI}" --repository-name "${ECR_REPOSITORY_NAME}" --tag "${IMAGE_TAG}"
+          python scripts/floci_pipeline.py render --output taskdef.json
+          python -c 'import json,os; print(json.dumps({"ImageURI": os.environ["IMAGE_URI"]}))' > imageDetail.json
         else
-          docker push "${IMAGE_URI}"
+          export IMAGE_TAG="${CODEBUILD_RESOLVED_SOURCE_VERSION:-manual}"
+          export IMAGE_URI="${ECR_REPOSITORY_URI}:${IMAGE_TAG}"
+          export ECR_REPOSITORY_NAME="${ECR_REPOSITORY_URI#*/}"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY_URI%/*}"
+          docker build --pull --tag "${IMAGE_URI}" .
+          if aws ecr describe-images --repository-name "${ECR_REPOSITORY_NAME}" --image-ids "imageTag=${IMAGE_TAG}" >/dev/null 2>&1; then
+            echo "Reusing immutable image ${IMAGE_URI}"
+          else
+            docker push "${IMAGE_URI}"
+          fi
+          aws ecs describe-task-definition --task-definition "${ECS_TASK_FAMILY}" --query taskDefinition > current-taskdef.json
+          uv run python scripts/render_deployment.py current-taskdef.json taskdef.json
+          printf '{"ImageURI":"%s"}' "${IMAGE_URI}" > imageDetail.json
         fi
-      - aws ecs describe-task-definition --task-definition "${ECS_TASK_FAMILY}" --query taskDefinition > current-taskdef.json
-      - uv run python scripts/render_deployment.py current-taskdef.json taskdef.json
-      - printf '{"ImageURI":"%s"}' "${IMAGE_URI}" > imageDetail.json
   post_build:
     commands:
-      - echo "Published immutable image ${IMAGE_URI} and rendered blue-green inputs"
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          echo "Published ${IMAGE_URI} and rendered Floci blue-green inputs"
+        else
+          echo "Published immutable image ${IMAGE_URI} and rendered blue-green inputs"
+        fi
 
 artifacts:
   files:
@@ -41,6 +66,7 @@ artifacts:
     - taskdef.json
     - imageDetail.json
   discard-paths: yes
+  name: build-output
 
 reports:
   pytest:

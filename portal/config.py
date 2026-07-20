@@ -18,9 +18,10 @@ def database_url_from_environment(environ=None) -> str:
     password = quote_plus(values["DATABASE_PASSWORD"])
     port = values.get("DATABASE_PORT", "5432")
     name = quote_plus(values["DATABASE_NAME"])
+    sslmode = quote_plus(values.get("DATABASE_SSLMODE", "require"))
     return (
         f"postgresql+psycopg://{username}:{password}@{host}:{port}/{name}"
-        "?sslmode=require"
+        f"?sslmode={sslmode}"
     )
 
 
@@ -37,7 +38,10 @@ class Config:
     AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-1")
     AWS_ENDPOINT_URL = os.getenv("AWS_ENDPOINT_URL", "")
     EXPECTED_ALB_ARN = os.getenv("EXPECTED_ALB_ARN", "")
+    ALB_PUBLIC_KEY_URL_TEMPLATE = os.getenv("ALB_PUBLIC_KEY_URL_TEMPLATE", "")
     COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
     COGNITO_USER_POOL_ID = os.getenv("COGNITO_USER_POOL_ID", "")
+    COGNITO_ISSUER_URL = os.getenv("COGNITO_ISSUER_URL", "")
+    COGNITO_JWKS_URL = os.getenv("COGNITO_JWKS_URL", "")
     COGNITO_LOGOUT_URL = os.getenv("COGNITO_LOGOUT_URL", "")
     DEMO_AUTH_ENABLED = os.getenv("DEMO_AUTH_ENABLED", "false").lower() == "true"

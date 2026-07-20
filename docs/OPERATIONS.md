@@ -12,6 +12,21 @@
 
 These are demonstration thresholds, not an accredited production SLO.
 
+## Local Floci operations
+
+`http://127.0.0.1:8082/dashboard` combines Floci alarm, metric, log, pipeline,
+notification, and CloudTrail configuration state. The pipeline Verify stage
+drives a shadow ECS service from one to two real Docker tasks and back, captures
+alarm/recovery SNS messages, writes and filters a log event, queries custom
+metrics, sends explicit EventBridge audit events, and stores labelled JSON
+evidence in S3.
+
+Floci does not evaluate alarms automatically from metric input and does not
+record live CloudTrail events. The substitute sets alarm state deterministically
+and records both native event/file counts as zero. It must not be cited as AWS
+CloudTrail evidence. See [FLOCI_LOCAL.md](FLOCI_LOCAL.md) for commands and the
+complete boundary.
+
 ## Dashboard and alarm response
 
 ### CPU alarm

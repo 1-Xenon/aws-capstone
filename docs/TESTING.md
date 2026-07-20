@@ -7,13 +7,13 @@
 | US-01 contact profile | normalisation and invalid values | persistence and audit through route | soldier updates contact details |
 | US-02 leave | dates, reason, state, officer decision, ownership | persistence, audit, role denial, approval | submit, approve, invalid range |
 | US-03 orders | repository scoping via route policy | signed-in user sees only own order | soldier views assignment order |
-| AWS adapters | — | Moto isolation plus Floci HTTP contracts for Secrets Manager, SNS and Cognito | — |
+| AWS adapters | — | Moto plus live Floci auth, data-plane, delivery, operations, inventory, and IAM contracts | — |
 | Infrastructure/pipeline | — | 24 CloudFormation/evidence/container contract tests + `cfn-lint` | — |
 
-The current suite collects 73 tests using directory-based categories: 26 unit,
-17 application/AWS integration, 24 infrastructure/evidence/container contracts,
-and six Gherkin scenarios across two feature files. The suite exceeds the minima
-of five unit, five integration, three BDD, and 15 total tests.
+The suite is organised into unit, integration, infrastructure, and BDD
+categories and exceeds the required minima. The exact collected count is
+reported by `pytest`; Floci-only contracts skip when their required endpoint or
+enforcement profile is absent.
 
 ## TDD history
 
@@ -57,18 +57,20 @@ from Python parsing, writes terminal/XML/HTML reports, and fails below 80%:
 uv run pytest
 ```
 
-Verified result: **84.49%**. The submission report is
+The current clean full-stack verification remains above the required 80% floor.
+The submission report is
 `reports/coverage-html/index.html`. Pipeline `Build` enforces the same floor;
 coverage cannot silently regress.
 
 ## AWS isolation and emulation
 
-All integration test credentials are synthetic. The five rubric-required tests
-retain `moto.mock_aws`, while three additional contracts use explicit clients
-against Floci for Secrets Manager, SNS, and Cognito. No test reads the configured
-real AWS profile. Without `FLOCI_ENDPOINT_URL`, only the Floci contracts skip;
-the normal isolated suite continues to run. The repository Quality Gate and the
-CodeBuild integration stage start pinned Floci 1.5.33 and execute every contract.
+All integration credentials and records are synthetic. The five rubric-required
+tests retain `moto.mock_aws`. Additional contracts use explicit clients against
+Floci for Secrets Manager, SNS, Cognito, authentication, RDS/ECS health,
+metrics, logs, alarms, scaling, EventBridge, inventory, pipeline notifications,
+and the operations dashboard. No test reads the configured real AWS profile.
+Without the local endpoints, only Floci contracts skip and the normal isolated
+suite continues to run.
 
 For a local full run, Docker must be running:
 
@@ -76,10 +78,12 @@ For a local full run, Docker must be running:
 uv run python scripts/test_floci.py
 ```
 
-The helper owns a uniquely named Compose project, uses in-memory state, runs the
-complete pytest command, and tears down only the emulator it started. Floci's
-CloudFormation validation is not used as deployment proof; `cfn-lint`, template
-contracts, and the read-only real-AWS validation remain authoritative.
+The helper owns a uniquely named adapter-only Compose project, uses in-memory
+state, runs pytest, and tears down only the emulator it started. The full data
+plane and pipeline use `compose.floci.yaml`; the isolated IAM evaluation uses
+`scripts/test_floci_iam.py`. Floci's CloudFormation result is not production
+deployment proof: `cfn-lint`, template contracts, and read-only real-AWS
+validation remain authoritative.
 
 The helper requires a running Docker Engine, Compose v2, and image-pull access.
 It prints its per-process Compose project name, binds Floci only to loopback, and
@@ -87,6 +91,9 @@ accepts `FLOCI_PORT` when host port 4566 is occupied. `FLOCI_ENDPOINT_URL`
 selects an already-running emulator for contracts; `AWS_ENDPOINT_URL` is the
 separate application-client setting and is removed from the helper's pytest
 environment so the required Moto cases remain isolated.
+
+The complete full-stack commands, endpoint variables, support matrix, and
+known test boundaries are in [FLOCI_LOCAL.md](FLOCI_LOCAL.md).
 
 ## Pre-commit
 
