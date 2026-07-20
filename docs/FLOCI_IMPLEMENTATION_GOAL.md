@@ -1,6 +1,6 @@
 # Floci implementation goal
 
-Status: Implementation verified; final push pending
+Status: Complete; pushed to `origin/feature/floci-integration`
 
 Created: 20 July 2026
 
