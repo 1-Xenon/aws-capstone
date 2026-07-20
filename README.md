@@ -16,7 +16,7 @@ The final repository contains:
 
 - Stage 1 design-thinking artefacts and a six-page PDF;
 - Stage 2 CloudFormation, architecture diagrams, monitoring, and drift tooling;
-- Stage 3 unit, mocked-AWS integration, and BDD tests with HTML coverage;
+- Stage 3 unit, Moto and Floci AWS integration, and BDD tests with HTML coverage;
 - Stage 4 CodePipeline/CodeBuild/CodeDeploy blue-green delivery automation;
 - deployment, teardown, evidence, security, and operations runbooks.
 
@@ -42,10 +42,10 @@ live AWS run.
 
 ## Verified local status
 
-- 68 tests: 24 unit, 14 application/AWS integration, 24 infrastructure
-  contract, and 6 executable BDD scenarios (pytest classification overlaps
-  where a scenario exercises a route);
-- 84.15% branch-aware application coverage with an enforced 80% floor;
+- 73 collected tests: 26 unit, 17 application/AWS integration, 24
+  infrastructure contract, and 6 executable BDD scenarios; all 73 pass when
+  run with Floci (the default no-emulator run passes 70 and skips 3 contracts);
+- 84.49% branch-aware application coverage with an enforced 80% floor;
 - clean Black, Flake8, Bandit HIGH, and CloudFormation lint checks;
 - exactly six pages in the Stage 1 PDF;
 - valid diagrams.net XML, SVG exports, and PlantUML syntax;
@@ -73,6 +73,46 @@ Open `http://127.0.0.1:8080`. The demo uses only synthetic identities and data.
 Switch roles with `/demo/login/User` and `/demo/login/Officer`. Demo
 authentication is disabled by default and forced off in the production task.
 
+## Local AWS simulation with Floci
+
+The repository pins Floci 1.5.33 and exercises the testable Secrets Manager,
+SNS, and Cognito adapters through real boto3 HTTP requests. This is adapter
+contract emulation; the portal's local demo still uses SQLite and demo auth.
+
+Start Docker Engine with Compose v2 and ensure Docker Hub image pulls are
+available. The helper starts an in-memory emulator bound only to loopback, runs
+the complete pytest suite, then stops the uniquely named Compose project:
+
+```bash
+uv run python scripts/test_floci.py
+```
+
+To keep Floci running and use its visual dashboard, start the Compose service
+directly and open `http://127.0.0.1:4566/_floci/ui`:
+
+```bash
+docker compose -f compose.floci.yaml up --detach --wait
+```
+
+The local Compose service mounts `/var/run/docker.sock`, which Floci requires to
+launch the UI and other container-backed services. This gives the pinned Floci
+container control of the local Docker daemon, so use it only on a trusted local
+development host.
+
+`FLOCI_ENDPOINT_URL` tells only the contract tests to reuse an existing
+emulator; `AWS_ENDPOINT_URL` configures application-created boto3 clients. The
+normal `uv run pytest` command keeps the assessment-required Moto coverage and
+skips only the three Floci contracts when no Floci endpoint is provided.
+
+If port 4566 is busy, set `FLOCI_PORT` to another host port. If the helper is
+interrupted, its startup message includes the project name for manual cleanup:
+
+```bash
+docker compose --project-name <printed-project> -f compose.floci.yaml down
+```
+
+Production preflight and deployment fail fast while `AWS_ENDPOINT_URL` is set.
+
 ## Quality commands
 
 ```bash
@@ -81,6 +121,8 @@ uv run flake8 portal tests scripts
 uv run pytest
 uv run bandit --recursive portal --severity-level high --confidence-level high
 uv run cfn-lint infrastructure/cloudformation/*.yaml
+# Starts Floci, runs all tests (including emulator contracts), then stops it:
+uv run python scripts/test_floci.py
 # On a host with Docker:
 scripts/verify-container.sh
 ```
@@ -97,6 +139,7 @@ fails without creating resources when a prerequisite is unavailable:
 
 ```bash
 export AWS_PROFILE=capstone-deployer
+unset AWS_ENDPOINT_URL
 export CLOUDFLARE_API_TOKEN='set-locally-never-commit'
 export SAFETY_API_KEY='set-locally-never-commit'
 scripts/preflight.sh

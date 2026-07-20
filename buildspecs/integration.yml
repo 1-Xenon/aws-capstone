@@ -8,6 +8,7 @@ env:
     AWS_SECRET_ACCESS_KEY: testing
     AWS_SECURITY_TOKEN: testing
     AWS_SESSION_TOKEN: testing
+    FLOCI_ENDPOINT_URL: http://127.0.0.1:4566
 
 phases:
   install:
@@ -16,10 +17,18 @@ phases:
     commands:
       - pip install --disable-pip-version-check uv
       - uv sync --all-extras --frozen
+  pre_build:
+    commands:
+      - docker run --detach --name portal-floci --publish 127.0.0.1:4566:4566 --env FLOCI_DEFAULT_REGION=ap-southeast-1 --env FLOCI_STORAGE_MODE=memory floci/floci:1.5.33
   build:
     commands:
       - uv run pytest tests/integration tests/bdd --no-cov --junitxml=reports/integration-junit.xml
-      - echo "All AWS calls in integration tests were intercepted by moto"
+      - echo "AWS adapters passed both Moto isolation and Floci HTTP contract tests"
+  post_build:
+    commands:
+      - docker logs portal-floci > reports/floci.log 2>&1 || true
+    finally:
+      - docker rm --force portal-floci || true
 
 reports:
   integration:
@@ -29,4 +38,5 @@ reports:
 artifacts:
   files:
     - reports/integration-junit.xml
+    - reports/floci.log
 

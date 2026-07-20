@@ -41,8 +41,9 @@ testpaths = ["tests"]
 addopts = "--strict-markers --cov=portal --cov-report=term-missing --cov-report=html:reports/coverage-html --cov-report=xml:reports/coverage.xml --cov-fail-under=80"
 markers = [
   "unit: isolated business-logic tests",
-  "integration: database or mocked AWS boundary tests",
+  "integration: database or AWS boundary tests",
   "bdd: executable Gherkin acceptance scenarios",
+  "floci: contract tests against a running Floci AWS emulator",
 ]
 
 [tool.coverage.run]

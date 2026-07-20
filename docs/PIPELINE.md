@@ -8,7 +8,7 @@ CodeConnections source automatically runs on every update to protected `main`.
 | 1 | Source | GitHub `1-Xenon/aws-capstone`, `main`, DetectChanges enabled |
 | 2 | Build | Install locked dependencies; Black; Flake8; all pytest with 80% floor; Docker build; immutable ECR push |
 | 3 | SecurityScan | Bandit HIGH/HIGH and Safety dependency scan; any non-zero exits fail |
-| 4 | IntegrationTest | Moto-backed AWS integration plus both BDD feature files |
+| 4 | IntegrationTest | Moto isolation, Floci HTTP AWS contracts, and both BDD feature files |
 | 5 | Approval | Manual action publishes to SNS email before production; no exception path |
 | 6 | Deploy | CodeDeployToECS blue-green task set, authenticated test listener, linear traffic shift, alarm rollback |
 | 7 | Verify | Wait for ECS stability; resolve the production listener's active target group; require at least two healthy database-backed `/health` targets; require at least three alarms, all with data and none in ALARM |
@@ -33,7 +33,9 @@ for its embedded health check, proves the process is non-root, and validates the
 exact `/health` response. This detects packaging and startup defects without
 creating AWS resources.
 
-Security and integration stages preserve their JSON/text and JUnit evidence.
+Security and integration stages preserve their JSON/text and JUnit evidence;
+the integration artefact also includes the Floci service log. Its CodeBuild
+environment is privileged solely to run the pinned emulator container.
 The Verify stage preserves service, listener, target-health, and alarm JSON under
 `evidence/live/post-deploy`. Final capture correlates all seven successful
 actions to one execution, resolves its exact CodeDeploy ID, and requires all

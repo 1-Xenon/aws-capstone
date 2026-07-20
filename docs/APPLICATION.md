@@ -28,8 +28,16 @@ synthetic service numbers.
 
 Business services depend on repository interfaces, not Flask or AWS. Unit tests
 therefore exercise behavior without implementation coupling. Route tests use a
-real temporary SQLite database. AWS adapter tests use Moto and never contact an
-AWS endpoint.
+real temporary SQLite database. Required isolated AWS adapter tests use Moto;
+additional contracts send boto3 requests to a disposable Floci endpoint.
+
+`create_aws_client` uses the normal boto3 credential chain for AWS. It accepts a
+local endpoint only when `AWS_ENDPOINT_URL` is explicitly configured and then
+uses synthetic credentials, preventing emulator defaults from leaking into the
+production path. Floci covers the adapter boundary, not production ALB-signed
+authentication or proof that the complete CloudFormation stack deploys on AWS.
+The current portal routes do not invoke these adapters at runtime; the Floci
+profile is deliberately a contract harness for the existing AWS boundary.
 
 ## Leave state model
 

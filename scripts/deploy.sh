@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ -n "${AWS_ENDPOINT_URL:-}" ]]; then
+  echo "Unset AWS_ENDPOINT_URL before validating or deploying real AWS" >&2
+  exit 1
+fi
+
 profile="${AWS_PROFILE:-capstone-deployer}"
 region="${AWS_REGION:-ap-southeast-1}"
 project="${PROJECT_NAME:-army-personnel-portal}"

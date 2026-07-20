@@ -1378,7 +1378,7 @@ Resources:
     Type: AWS::CodeBuild::Project
     Properties:
       Name: !Sub "${ProjectName}-integration"
-      Description: Moto-backed AWS integration and BDD tests
+      Description: Moto, Floci AWS contract, and BDD integration tests
       ServiceRole: !GetAtt CodeBuildRole.Arn
       TimeoutInMinutes: 20
       Source: {Type: CODEPIPELINE, BuildSpec: buildspecs/integration.yml}
@@ -1387,7 +1387,7 @@ Resources:
         Type: LINUX_CONTAINER
         ComputeType: BUILD_GENERAL1_SMALL
         Image: aws/codebuild/standard:7.0
-        PrivilegedMode: false
+        PrivilegedMode: true
       LogsConfig:
         CloudWatchLogs:
           Status: ENABLED

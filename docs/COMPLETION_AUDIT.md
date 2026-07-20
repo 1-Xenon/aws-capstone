@@ -50,11 +50,11 @@ run proves that it deployed and operated successfully.
 
 | Specification requirement | Authoritative evidence | Status |
 |---|---|---|
-| At least 15 tests | 68 collected tests | **PROVEN — local** |
-| At least five unit tests | 24 unit tests | **PROVEN — local** |
-| At least five integration tests with mocked AWS | 14 application/AWS integration tests; Moto and synthetic credentials isolate AWS | **PROVEN — local** |
+| At least 15 tests | 73 collected tests | **PROVEN — local** |
+| At least five unit tests | 26 unit tests | **PROVEN — local** |
+| At least five integration tests with mocked AWS | 17 application/AWS integration tests; five required cases retain Moto and three additional contracts use Floci with synthetic credentials | **PROVEN — local** |
 | At least three BDD scenarios over two Stage 1 stories | Six scenarios across two Gherkin feature files | **PROVEN — local** |
-| At least 80% application coverage | 84.15% branch-aware coverage; pytest fails below 80% | **PROVEN — local** |
+| At least 80% application coverage | 84.49% branch-aware coverage; pytest fails below 80% | **PROVEN — local** |
 | HTML coverage report under reports | `reports/coverage-html/index.html` | **PROVEN — local** |
 | Black, Flake8 and pytest pre-commit hooks | `.pre-commit-config.yaml` plus repository Quality Gate | **PROVEN — local** |
 | Tests before implementation | 23 explicit `test(RED)` commits precede their paired `GREEN` commits | **PROVEN — GitHub** |
@@ -68,7 +68,7 @@ run proves that it deployed and operated successfully.
 | Build installs, lints and unit-tests | CodeBuild buildspec uses locked dependencies, Black, Flake8 and pytest | **PROVEN — local** |
 | Production container is runnable and non-root | Required GitHub Quality Gate builds the Dockerfile, starts Gunicorn, waits for Docker health, proves UID 999 and checks exact `/health` JSON | **PROVEN — GitHub** |
 | Bandit HIGH and Safety failure gates | Security buildspec runs both as failing commands; Safety key comes from Secrets Manager | **PROVEN — local** |
-| Mocked integration and BDD stage | Dedicated CodeBuild project/buildspec with synthetic AWS credentials | **PROVEN — local** |
+| Mocked integration and BDD stage | Dedicated CodeBuild project/buildspec runs Moto, pinned Floci HTTP contracts, and BDD with synthetic credentials | **PROVEN — local** |
 | Manual approval with SNS before production | Stage 5 manual action publishes to the configured encrypted SNS topic | **PROVEN — local** |
 | ECS blue/green zero-downtime deploy | two target groups/listeners, green health, linear shift, alarms and rollback | **PROVEN — local** |
 | Post-deploy alarm and health verification | Verify requires stable ECS, at least two healthy active targets, DB-backed `/health`, and alarms with data | **PROVEN — local** |

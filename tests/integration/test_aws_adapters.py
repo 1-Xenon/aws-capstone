@@ -2,20 +2,29 @@ from __future__ import annotations
 
 import json
 
-import boto3
 import pytest
 from moto import mock_aws
 
-from portal.aws import CognitoDirectory, SecretsStore, SnsNotifier
+from portal.aws import (
+    CognitoDirectory,
+    SecretsStore,
+    SnsNotifier,
+    create_aws_client,
+)
 
 
 REGION = "ap-southeast-1"
 
 
+def moto_client(service_name):
+    return create_aws_client(service_name, {"AWS_REGION": REGION})
+
+
 @pytest.mark.integration
 @mock_aws
-def test_secrets_store_reads_json_secret():
-    client = boto3.client("secretsmanager", region_name=REGION)
+def test_secrets_store_reads_json_secret(monkeypatch):
+    monkeypatch.setenv("AWS_ENDPOINT_URL", "http://127.0.0.1:9")
+    client = moto_client("secretsmanager")
     client.create_secret(
         Name="portal/database", SecretString=json.dumps({"username": "portal"})
     )
@@ -26,7 +35,7 @@ def test_secrets_store_reads_json_secret():
 @pytest.mark.integration
 @mock_aws
 def test_secrets_store_rejects_non_object_secret():
-    client = boto3.client("secretsmanager", region_name=REGION)
+    client = moto_client("secretsmanager")
     client.create_secret(Name="portal/bad", SecretString='["not", "an", "object"]')
     with pytest.raises(ValueError, match="JSON object"):
         SecretsStore(client).get_json("portal/bad")
@@ -35,7 +44,7 @@ def test_secrets_store_rejects_non_object_secret():
 @pytest.mark.integration
 @mock_aws
 def test_sns_notifier_publishes_approval_message():
-    client = boto3.client("sns", region_name=REGION)
+    client = moto_client("sns")
     topic_arn = client.create_topic(Name="portal-approvals")["TopicArn"]
     message_id = SnsNotifier(client, topic_arn).deployment_approval_requested(
         "release-42"
@@ -46,7 +55,7 @@ def test_sns_notifier_publishes_approval_message():
 @pytest.mark.integration
 @mock_aws
 def test_cognito_directory_creates_user_in_expected_group():
-    client = boto3.client("cognito-idp", region_name=REGION)
+    client = moto_client("cognito-idp")
     pool_id = client.create_user_pool(PoolName="portal")["UserPool"]["Id"]
     client.create_group(GroupName="Officer", UserPoolId=pool_id)
     directory = CognitoDirectory(client, pool_id)
@@ -60,7 +69,7 @@ def test_cognito_directory_creates_user_in_expected_group():
 @pytest.mark.integration
 @mock_aws
 def test_cognito_directory_rejects_unknown_role_before_aws_call():
-    client = boto3.client("cognito-idp", region_name=REGION)
+    client = moto_client("cognito-idp")
     pool_id = client.create_user_pool(PoolName="portal")["UserPool"]["Id"]
     with pytest.raises(ValueError, match="role"):
         CognitoDirectory(client, pool_id).provision("alex@example.test", "Root")

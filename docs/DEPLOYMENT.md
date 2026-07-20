@@ -42,6 +42,7 @@ Run the account-aware, read-only preflight separately before opening a paid
 evidence window:
 
 ```bash
+unset AWS_ENDPOINT_URL
 AWS_PROFILE=capstone-deployer scripts/preflight.sh
 ```
 
