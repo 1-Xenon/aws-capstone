@@ -6,10 +6,17 @@ env:
 phases:
   build:
     commands:
-      - bash scripts/verify-deployment.sh
-      - bash scripts/verify-alarms.sh "${ALARM_PREFIX}"
+      - |
+        if [ "${FLOCI_LOCAL_PIPELINE:-false}" = "true" ]; then
+          python scripts/floci_pipeline.py verify
+          python scripts/floci_operations.py exercise
+        else
+          bash scripts/verify-deployment.sh
+          bash scripts/verify-alarms.sh "${ALARM_PREFIX}"
+        fi
       - echo "ECS, database-backed target health, and alarm verification passed"
 
 artifacts:
   files:
     - evidence/live/post-deploy/**/*
+  name: verification-output

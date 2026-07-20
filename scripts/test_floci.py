@@ -34,6 +34,9 @@ def main() -> int:
     project_name = os.getenv(
         "FLOCI_COMPOSE_PROJECT", f"aws-capstone-floci-{os.getpid()}"
     )
+    compose_environment = os.environ.copy()
+    compose_environment.setdefault("PORTAL_FLOCI_BOOTSTRAP_MODE", "adapters")
+    compose_environment.setdefault("FLOCI_DOCKER_NETWORK", f"{project_name}-network")
     cleanup_required = False
 
     try:
@@ -52,8 +55,11 @@ def main() -> int:
                         "--wait",
                         "--wait-timeout",
                         "60",
+                        "--no-deps",
+                        "floci",
                     ),
                     cwd=ROOT,
+                    env=compose_environment,
                     check=True,
                 )
             except FileNotFoundError:
@@ -99,6 +105,7 @@ def main() -> int:
                 subprocess.run(
                     compose_command(project_name, "down"),
                     cwd=ROOT,
+                    env=compose_environment,
                     check=False,
                 )
             except FileNotFoundError:

@@ -4,6 +4,13 @@ The editable source is `docs/diagrams/aws-architecture.drawio`; the reviewable
 export is `docs/diagrams/aws-architecture.svg`. The production stack targets
 `ap-southeast-1` and uses `personnel.xenon.build`.
 
+The local Floci topology preserves this production model as control-plane
+metadata while using Docker for transport. RDS and ECS have real local data
+planes; EC2, ELBv2, TLS, security groups, and NACLs do not. Authentication,
+scaling, dashboard, notification, delivery, and audit gaps have explicit local
+adapters documented in [FLOCI_LOCAL.md](FLOCI_LOCAL.md). The production template
+is not modified for emulator compatibility.
+
 ## Request and data flow
 
 1. Cloudflare provides DNS only; TLS terminates at the Application Load Balancer

@@ -75,40 +75,58 @@ authentication is disabled by default and forced off in the production task.
 
 ## Local AWS simulation with Floci
 
-The repository pins Floci 1.5.33 and exercises the testable Secrets Manager,
-SNS, and Cognito adapters through real boto3 HTTP requests. This is adapter
-contract emulation; the portal's local demo still uses SQLite and demo auth.
+The repository pins `floci/floci:1.5.33-compat` and provisions the complete
+local environment automatically. It runs a real Floci-managed PostgreSQL
+container, real Docker-backed ECS portal and scaling services, Cognito-backed
+local authentication, a seven-stage delivery pipeline, ECR registry, and
+inspectable operations/audit substitutes.
 
-Start Docker Engine with Compose v2 and ensure Docker Hub image pulls are
-available. The helper starts an in-memory emulator bound only to loopback, runs
-the complete pytest suite, then stops the uniquely named Compose project:
+Start Docker Engine with Compose v2, then run:
 
 ```bash
-uv run python scripts/test_floci.py
+docker compose -f compose.floci.yaml up --detach --build --wait
 ```
 
-To keep Floci running and use its visual dashboard, start the Compose service
-directly and open `http://127.0.0.1:4566/_floci/ui`:
+Use these local endpoints:
+
+- authenticated portal: `http://127.0.0.1:8081`;
+- Floci UI: `http://127.0.0.1:4500/console/aws`;
+- operations dashboard: `http://127.0.0.1:8082/dashboard`;
+- AWS SDK endpoint: `http://127.0.0.1:4566`;
+- direct database-backed ECS health: `http://127.0.0.1:8080/health`.
+
+Sign in as `alex@example.test` / `LocalUser123!` for the User workflow or
+`maya@example.test` / `LocalOfficer123!` for the Officer workflow. Run the full
+local pipeline with:
 
 ```bash
-docker compose -f compose.floci.yaml up --detach --wait
+uv run python scripts/run_floci_pipeline.py --approve
 ```
 
-The local Compose service mounts `/var/run/docker.sock`, which Floci requires to
-launch the UI and other container-backed services. This gives the pinned Floci
-container control of the local Docker daemon, so use it only on a trusted local
-development host.
-
-`FLOCI_ENDPOINT_URL` tells only the contract tests to reuse an existing
-emulator; `AWS_ENDPOINT_URL` configures application-created boto3 clients. The
-normal `uv run pytest` command keeps the assessment-required Moto coverage and
-skips only the three Floci contracts when no Floci endpoint is provided.
-
-If port 4566 is busy, set `FLOCI_PORT` to another host port. If the helper is
-interrupted, its startup message includes the project name for manual cleanup:
+Run the isolated restricted-role IAM enforcement profile with:
 
 ```bash
-docker compose --project-name <printed-project> -f compose.floci.yaml down
+uv run python scripts/test_floci_iam.py --no-cov -q
+```
+
+The Floci/UI containers mount `/var/run/docker.sock`, and a non-published
+Compose-network proxy gives ephemeral local CodeBuild containers the Docker
+access needed for ECR publication. These components can control the local
+Docker daemon, so use the stack only on a trusted development host.
+
+The ready hook creates a runtime inventory in the local S3 artifact bucket and
+labels every synthetic CloudFormation resource instead of presenting it as a
+working backing service. The verified support matrix, all local-only adapters,
+test commands, limitations, UI socket troubleshooting, and safe shutdown
+procedure are in [Local AWS environment with Floci](docs/FLOCI_LOCAL.md). The
+tracked implementation objective and completion evidence are in
+[Floci implementation goal](docs/FLOCI_IMPLEMENTATION_GOAL.md).
+
+Drain Docker-backed ECS services before stopping Floci 1.5.33:
+
+```bash
+uv run python scripts/drain_floci_ecs.py
+docker compose -f compose.floci.yaml down --remove-orphans
 ```
 
 Production preflight and deployment fail fast while `AWS_ENDPOINT_URL` is set.
@@ -123,6 +141,10 @@ uv run bandit --recursive portal --severity-level high --confidence-level high
 uv run cfn-lint infrastructure/cloudformation/*.yaml
 # Starts Floci, runs all tests (including emulator contracts), then stops it:
 uv run python scripts/test_floci.py
+# Starts a separate IAM-enforced Floci and proves allowed/denied role calls:
+uv run python scripts/test_floci_iam.py --no-cov -q
+# Runs the complete local seven-stage delivery pipeline:
+uv run python scripts/run_floci_pipeline.py --approve
 # On a host with Docker:
 scripts/verify-container.sh
 ```

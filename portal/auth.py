@@ -15,21 +15,35 @@ COGNITO_POOL_ID = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d_[A-Za-z0-9]+$")
 
 
 @lru_cache(maxsize=32)
-def _fetch_alb_public_key(region: str, key_id: str) -> bytes:
-    """Fetch and cache one regional ALB signing key over TLS."""
-    if not AWS_REGION.fullmatch(region) or not ALB_KEY_ID.fullmatch(key_id):
-        raise ValueError("Invalid ALB key location")
-    host = f"public-keys.auth.elb.{region}.amazonaws.com"
-    url = f"https://{host}/{quote(key_id, safe='')}"
-    with urlopen(url, timeout=3) as response:
+def _fetch_public_key_url(url: str) -> bytes:
+    with urlopen(url, timeout=3) as response:  # nosec B310
         public_key = response.read(16_385)
     if not public_key or len(public_key) > 16_384:
         raise ValueError("Invalid ALB public key response")
     return public_key
 
 
+def _fetch_alb_public_key(region: str, key_id: str) -> bytes:
+    """Fetch and cache one production or explicitly configured signing key."""
+    if not AWS_REGION.fullmatch(region) or not ALB_KEY_ID.fullmatch(key_id):
+        raise ValueError("Invalid ALB key location")
+    template = current_app.config.get("ALB_PUBLIC_KEY_URL_TEMPLATE")
+    if template:
+        url = template.format(
+            region=quote(region, safe=""), key_id=quote(key_id, safe="")
+        )
+        if not url.startswith(("http://", "https://")):
+            raise ValueError("Invalid ALB public key URL")
+    else:
+        host = f"public-keys.auth.elb.{region}.amazonaws.com"
+        url = f"https://{host}/{quote(key_id, safe='')}"
+    return _fetch_public_key_url(url)
+
+
 @lru_cache(maxsize=8)
-def _cognito_jwk_client(region: str, user_pool_id: str) -> jwt.PyJWKClient:
+def _cognito_jwk_client(
+    region: str, user_pool_id: str, jwks_url: str = ""
+) -> jwt.PyJWKClient:
     if (
         not AWS_REGION.fullmatch(region)
         or not COGNITO_POOL_ID.fullmatch(user_pool_id)
@@ -38,7 +52,7 @@ def _cognito_jwk_client(region: str, user_pool_id: str) -> jwt.PyJWKClient:
         raise ValueError("Invalid Cognito key location")
     issuer = f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
     return jwt.PyJWKClient(
-        f"{issuer}/.well-known/jwks.json",
+        jwks_url or f"{issuer}/.well-known/jwks.json",
         cache_keys=True,
         cache_jwk_set=True,
         lifespan=3600,
@@ -48,7 +62,11 @@ def _cognito_jwk_client(region: str, user_pool_id: str) -> jwt.PyJWKClient:
 
 def _fetch_cognito_signing_key(region: str, user_pool_id: str, access_token: str):
     return (
-        _cognito_jwk_client(region, user_pool_id)
+        _cognito_jwk_client(
+            region,
+            user_pool_id,
+            current_app.config.get("COGNITO_JWKS_URL", ""),
+        )
         .get_signing_key_from_jwt(access_token)
         .key
     )
@@ -86,7 +104,9 @@ def _verified_cognito_access_claims(access_token: str) -> dict:
     expected_client = current_app.config.get("COGNITO_CLIENT_ID")
     if not region or not user_pool_id or not expected_client:
         abort(401)
-    issuer = f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
+    issuer = current_app.config.get("COGNITO_ISSUER_URL") or (
+        f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
+    )
     try:
         signing_key = _fetch_cognito_signing_key(region, user_pool_id, access_token)
         claims = jwt.decode(

@@ -1,11 +1,219 @@
 services:
-  floci:
-    image: floci/floci:1.5.33
-    ports:
-      - "127.0.0.1:${FLOCI_PORT:-4566}:4566"
+  portal-image:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: "${PORTAL_FLOCI_IMAGE:-army-personnel-portal:floci}"
+    command: ["/bin/true"]
+    restart: "no"
+
+  portal-build-image:
+    build:
+      context: .
+      dockerfile: Dockerfile.floci-build
+    image: "${PORTAL_FLOCI_BUILD_IMAGE:-army-personnel-portal:floci-build}"
+    command: ["/bin/true"]
+    restart: "no"
+
+  floci-docker-proxy:
+    image: "${PORTAL_FLOCI_BUILD_IMAGE:-army-personnel-portal:floci-build}"
+    depends_on:
+      portal-build-image:
+        condition: service_completed_successfully
+    command:
+      - python
+      - /opt/portal-build/scripts/docker_socket_proxy.py
+    expose:
+      - "2375"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; s=socket.create_connection(('127.0.0.1',2375),3); s.sendall(b'GET /_ping HTTP/1.0\\r\\n\\r\\n'); assert b'OK' in s.recv(1024)"
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 3s
+
+  portal-ops:
+    image: "${PORTAL_FLOCI_IMAGE:-army-personnel-portal:floci}"
+    depends_on:
+      portal-image:
+        condition: service_completed_successfully
+    command:
+      - gunicorn
+      - --workers
+      - "1"
+      - --threads
+      - "4"
+      - --bind
+      - 0.0.0.0:8082
+      - portal.local_operations:app
+    ports:
+      - "127.0.0.1:${PORTAL_OPS_PORT:-8082}:8082"
+    environment:
+      AWS_REGION: "${AWS_REGION:-ap-southeast-1}"
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      PORTAL_FLOCI_PIPELINE: "${PORTAL_FLOCI_PROJECT_NAME:-army-personnel-portal}-production"
+      PORTAL_FLOCI_TRAIL: "${PORTAL_FLOCI_PROJECT_NAME:-army-personnel-portal}-local-audit"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8082/health', timeout=3)"
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+
+  floci:
+    image: floci/floci:1.5.33-compat
+    depends_on:
+      portal-image:
+        condition: service_completed_successfully
+      portal-build-image:
+        condition: service_completed_successfully
+      floci-docker-proxy:
+        condition: service_healthy
+      portal-ops:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FLOCI_PORT:-4566}:4566"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - test -f /tmp/portal-ready && curl -f http://localhost:4566/_floci/health
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./scripts/configure_floci.py:/etc/floci/init/ready.d/10-configure-portal.py:ro
+      - ./infrastructure/cloudformation/portal.yaml:/opt/portal/portal.yaml:ro
+      - .:/opt/portal/source:ro
     environment:
       FLOCI_DEFAULT_REGION: "${AWS_REGION:-ap-southeast-1}"
       FLOCI_DEFAULT_ACCOUNT_ID: "000000000000"
+      FLOCI_HOSTNAME: floci
       FLOCI_STORAGE_MODE: memory
+      FLOCI_SERVICES_DOCKER_NETWORK: "${FLOCI_DOCKER_NETWORK:-aws-capstone-floci}"
+      FLOCI_SERVICES_SSM_ENABLED: "true"
+      FLOCI_SERVICES_S3_ENABLED: "true"
+      FLOCI_SERVICES_ECR_ENABLED: "true"
+      FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN: "false"
+      FLOCI_SERVICES_ECR_URI_STYLE: "path"
+      FLOCI_SERVICES_EC2_ENABLED: "true"
+      FLOCI_SERVICES_EC2_MOCK: "true"
+      FLOCI_SERVICES_EC2_PUBLISH_SECURITY_GROUP_PORTS: "false"
+      FLOCI_SERVICES_RDS_ENABLED: "true"
+      FLOCI_SERVICES_RDS_MOCK: "false"
+      FLOCI_SERVICES_RDS_PROXY_BASE_PORT: "7001"
+      FLOCI_SERVICES_RDS_PROXY_MAX_PORT: "7009"
+      FLOCI_SERVICES_ECS_ENABLED: "true"
+      FLOCI_SERVICES_ECS_MOCK: "false"
+      FLOCI_SERVICES_ECS_DOCKER_NETWORK: "${FLOCI_DOCKER_NETWORK:-aws-capstone-floci}"
+      FLOCI_SERVICES_ELBV2_ENABLED: "true"
+      FLOCI_SERVICES_ELBV2_MOCK: "true"
+      FLOCI_SERVICES_AUTOSCALING_ENABLED: "true"
+      FLOCI_SERVICES_IAM_ENABLED: "true"
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "${FLOCI_IAM_ENFORCEMENT_ENABLED:-false}"
+      FLOCI_SERVICES_SECRETSMANAGER_ENABLED: "true"
+      FLOCI_SERVICES_SNS_ENABLED: "true"
+      FLOCI_SERVICES_COGNITO_ENABLED: "true"
+      FLOCI_SERVICES_CLOUDWATCHLOGS_ENABLED: "true"
+      FLOCI_SERVICES_CLOUDWATCHMETRICS_ENABLED: "true"
+      FLOCI_SERVICES_CLOUDTRAIL_ENABLED: "true"
+      FLOCI_SERVICES_EVENTBRIDGE_ENABLED: "true"
+      FLOCI_SERVICES_ACM_ENABLED: "true"
+      FLOCI_SERVICES_CODEBUILD_ENABLED: "true"
+      FLOCI_SERVICES_CODEBUILD_DOCKER_NETWORK: "${FLOCI_DOCKER_NETWORK:-aws-capstone-floci}"
+      FLOCI_SERVICES_CODEDEPLOY_ENABLED: "true"
+      FLOCI_SERVICES_CODEPIPELINE_ENABLED: "true"
+      FLOCI_SERVICES_CLOUDFORMATION_ENABLED: "true"
+      FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: "240"
+      AWS_DEFAULT_REGION: "${AWS_REGION:-ap-southeast-1}"
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      AWS_ENDPOINT_URL: http://127.0.0.1:4566
+      PORTAL_FLOCI_PROJECT_NAME: "${PORTAL_FLOCI_PROJECT_NAME:-army-personnel-portal}"
+      PORTAL_FLOCI_ENVIRONMENT: "${PORTAL_FLOCI_ENVIRONMENT:-local}"
+      PORTAL_FLOCI_BOOTSTRAP_MODE: "${PORTAL_FLOCI_BOOTSTRAP_MODE:-full}"
+      PORTAL_FLOCI_TEMPLATE_PATH: /opt/portal/portal.yaml
+      PORTAL_FLOCI_RUNTIME_ENABLED: "${PORTAL_FLOCI_RUNTIME_ENABLED:-true}"
+      PORTAL_FLOCI_IMAGE: "${PORTAL_FLOCI_IMAGE:-army-personnel-portal:floci}"
+      PORTAL_FLOCI_BUILD_IMAGE: "${PORTAL_FLOCI_BUILD_IMAGE:-army-personnel-portal:floci-build}"
+      PORTAL_FLOCI_SOURCE_PATH: /opt/portal/source
+      PORTAL_FLOCI_PORT: "${PORTAL_FLOCI_PORT:-8080}"
+      PORTAL_FLOCI_DATABASE_PASSWORD: "${PORTAL_FLOCI_DATABASE_PASSWORD:-local-floci-database-password}"
+      PORTAL_FLOCI_COGNITO_CLIENT_SECRET: "${PORTAL_FLOCI_COGNITO_CLIENT_SECRET:-local-floci-client-secret-not-for-production}"
+      PORTAL_FLOCI_COGNITO_USER_POOL_ID: "${PORTAL_FLOCI_COGNITO_USER_POOL_ID:-ap-southeast-1_armypersonnelportallocal}"
+      PORTAL_FLOCI_USER_PASSWORD: "${PORTAL_FLOCI_USER_PASSWORD:-LocalUser123!}"
+      PORTAL_FLOCI_OFFICER_PASSWORD: "${PORTAL_FLOCI_OFFICER_PASSWORD:-LocalOfficer123!}"
+
+  portal-auth:
+    image: "${PORTAL_FLOCI_IMAGE:-army-personnel-portal:floci}"
+    depends_on:
+      floci:
+        condition: service_healthy
+    command:
+      - gunicorn
+      - --workers
+      - "1"
+      - --threads
+      - "4"
+      - --bind
+      - 0.0.0.0:8081
+      - portal.local_auth_gateway:app
+    ports:
+      - "127.0.0.1:${PORTAL_AUTH_PORT:-8081}:8081"
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      AWS_REGION: "${AWS_REGION:-ap-southeast-1}"
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      COGNITO_CLIENT_ID: "${PORTAL_FLOCI_PROJECT_NAME:-army-personnel-portal}-${PORTAL_FLOCI_ENVIRONMENT:-local}-client"
+      COGNITO_CLIENT_SECRET: "${PORTAL_FLOCI_COGNITO_CLIENT_SECRET:-local-floci-client-secret-not-for-production}"
+      COGNITO_ISSUER_URL: "http://localhost:4566/${PORTAL_FLOCI_COGNITO_USER_POOL_ID:-ap-southeast-1_armypersonnelportallocal}"
+      COGNITO_JWKS_URL: "http://floci:4566/${PORTAL_FLOCI_COGNITO_USER_POOL_ID:-ap-southeast-1_armypersonnelportallocal}/.well-known/jwks.json"
+      PORTAL_FLOCI_STACK_NAME: "${PORTAL_FLOCI_PROJECT_NAME:-army-personnel-portal}-${PORTAL_FLOCI_ENVIRONMENT:-local}-${PORTAL_FLOCI_BOOTSTRAP_MODE:-full}"
+      PORTAL_UPSTREAM: "http://host.docker.internal:${PORTAL_FLOCI_PORT:-8080}"
+      AUTH_GATEWAY_SECRET: "${PORTAL_FLOCI_AUTH_GATEWAY_SECRET:-local-auth-gateway-secret-not-for-production}"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/local-auth/health', timeout=3)"
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 5s
+
+  floci-ui:
+    image: floci/floci-ui:latest
+    depends_on:
+      floci:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FLOCI_UI_PORT:-4500}:4500"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_ENDPOINT: http://floci:4566
+      AWS_REGION: "${AWS_REGION:-ap-southeast-1}"
+      AWS_ACCESS_KEY_ID: testing
+      AWS_SECRET_ACCESS_KEY: testing
+      PORT: "4500"
+
+networks:
+  default:
+    name: "${FLOCI_DOCKER_NETWORK:-aws-capstone-floci}"

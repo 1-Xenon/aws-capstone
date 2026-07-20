@@ -23,7 +23,9 @@ synthetic service numbers.
 | `portal/repositories.py` | SQLAlchemy persistence adapters and audit writes |
 | `portal/routes.py` | HTTP orchestration, authorization, commits/rollbacks |
 | `portal/auth.py` | Signed session in demo; ALB/Cognito claims in production |
-| `portal/aws.py` | Small testable adapters for Secrets Manager, SNS and Cognito |
+| `portal/aws.py` | Testable AWS client/adapters for Secrets Manager, SNS and Cognito |
+| `portal/local_auth_gateway.py` | Local Cognito sign-in and ALB-equivalent identity front door |
+| `portal/local_operations.py` | Local SNS capture and operations dashboard substitute |
 | `portal/models.py` | Profile, leave, assignment and audit schema |
 
 Business services depend on repository interfaces, not Flask or AWS. Unit tests
@@ -34,10 +36,11 @@ additional contracts send boto3 requests to a disposable Floci endpoint.
 `create_aws_client` uses the normal boto3 credential chain for AWS. It accepts a
 local endpoint only when `AWS_ENDPOINT_URL` is explicitly configured and then
 uses synthetic credentials, preventing emulator defaults from leaking into the
-production path. Floci covers the adapter boundary, not production ALB-signed
-authentication or proof that the complete CloudFormation stack deploys on AWS.
-The current portal routes do not invoke these adapters at runtime; the Floci
-profile is deliberately a contract harness for the existing AWS boundary.
+production path. The full Floci profile also runs the portal against a real
+Floci-managed PostgreSQL container and ECS task. Its authentication gateway
+uses real Floci Cognito identities and keys to reproduce the application-facing
+ALB header contract. It does not claim to reproduce the production HTTPS ALB,
+VPC enforcement, or hosted Cognito UI; see [FLOCI_LOCAL.md](FLOCI_LOCAL.md).
 
 ## Leave state model
 

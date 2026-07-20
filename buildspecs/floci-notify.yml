@@ -1,0 +1,15 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  build:
+    commands:
+      - python scripts/floci_operations.py notify-approval
+      - echo "Published the local manual-approval notification and audit event"
+
+artifacts:
+  files:
+    - "**/*"
+  name: approval-notification-output

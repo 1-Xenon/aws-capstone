@@ -72,3 +72,24 @@ AWS requires the GitHub connection owner to authorize the pending connection.
 SNS requires the recipient to confirm their email subscription. The rubric
 requires a person to approve production. The deployment script detects the
 pending connection and refuses to pretend those actions were automated.
+
+## Executable Floci pipeline
+
+The full local stack creates the same seven stage names plus a notification
+action before its manual approval. `scripts/run_floci_pipeline.py --approve`
+starts and waits for a complete run while refusing non-local endpoints. Local
+CodeBuild runs the real buildspec branches, pushes an immutable image into the
+real Floci ECR registry, and preserves the approval notification through an
+HTTP SNS collector. Ephemeral build containers reach the host Docker daemon
+through a Compose-network-only socket proxy whose TCP port is not published.
+
+Floci 1.5.33 does not pass pipeline input artifacts to CodeBuild, and its
+pipeline CodeDeploy revision shape does not match its ECS deployment engine.
+The local projects therefore use the same packaged S3 source and an inline
+`AppSpecContent` adapter. CodeDeploy promotes the task-set control plane; a
+local stop/start adapter then applies that exact ECR-backed task definition to
+the real Docker-backed ECS service and rolls back on failure. Verification
+requires the newest numeric `floci-N` ECR tag, primary task set, and running
+service revision to match. Floci still does not perform a live blue/green
+listener traffic shift. That limit and the production validation boundary are detailed in
+[FLOCI_LOCAL.md](FLOCI_LOCAL.md).

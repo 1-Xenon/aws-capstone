@@ -44,6 +44,15 @@ No IAM statement grants `Action: "*"`; this invariant is enforced by template
 contract tests. Some AWS control-plane actions require `Resource: "*"` because
 the service does not support resource-level scoping; actions remain enumerated.
 
+The default Floci developer stack leaves IAM enforcement off because its
+`testing` root stand-in and unknown keys deliberately bypass evaluation. The
+separate `compose.floci.iam.yaml` overlay enables enforcement in an isolated
+emulator. `scripts/test_floci_iam.py` assumes a known restricted service role,
+proves permitted S3 artifact work, and proves implicit cross-service and
+explicit denies. This is useful local policy feedback, not a replacement for
+real-AWS trust, `iam:PassRole`, resource-policy, SCP, permission-boundary, and
+CloudTrail validation.
+
 ## ALB claim verification
 
 The task receives the exact ALB ARN, Cognito pool, and app-client IDs from
@@ -60,6 +69,20 @@ sets are bounded and cached; malformed, expired, wrongly signed, or wrongly
 issued tokens return HTTP 401.
 The ALB security group permits HTTPS egress to Cognito's public token/user-info
 endpoints, while backend ingress remains restricted to the ALB security group.
+
+Locally, `portal/local_auth_gateway.py` authenticates the deterministic users
+through Floci Cognito, verifies its RS256 token, keeps it in an opaque server
+session, and issues an ES256 ALB-equivalent header. The application performs its
+normal independent identity/access-token checks using explicitly configured
+local key URLs. Production URLs and algorithms remain the defaults, demo auth
+stays disabled, and negative signature/issuer/client/subject tests guard the
+local exception.
+
+Floci, its UI, and the local CodeBuild Docker proxy can control the developer's
+Docker daemon. The proxy has no host-published port and is reachable only on the
+private Compose network, but it deliberately grants local build containers the
+same daemon authority needed to tag and push the prebuilt image. Run this stack
+only on a trusted development host; none of this wiring exists in production.
 
 ## Security scanning
 

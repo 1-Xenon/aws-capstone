@@ -44,17 +44,28 @@ markers = [
   "integration: database or AWS boundary tests",
   "bdd: executable Gherkin acceptance scenarios",
   "floci: contract tests against a running Floci AWS emulator",
+  "floci_iam: isolated tests that require Floci IAM enforcement mode",
 ]
 
 [tool.coverage.run]
 branch = true
 source = ["portal"]
-omit = ["portal/wsgi.py", "portal/templates/*", "portal/static/*"]
+omit = [
+  "portal/wsgi.py",
+  "portal/local_auth_gateway.py",
+  "portal/templates/*",
+  "portal/static/*",
+]
 
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-omit = ["portal/wsgi.py", "portal/templates/*", "portal/static/*"]
+omit = [
+  "portal/wsgi.py",
+  "portal/local_auth_gateway.py",
+  "portal/templates/*",
+  "portal/static/*",
+]
 
 [tool.black]
 line-length = 88

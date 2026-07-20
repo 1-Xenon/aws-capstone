@@ -1,0 +1,15 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  build:
+    commands:
+      - python scripts/floci_pipeline.py deploy --output reports/deployment.json
+      - echo "Floci CodeDeploy completed an ECS blue-green control-plane deployment"
+
+artifacts:
+  files:
+    - reports/deployment.json
+  name: deployment-output
