@@ -72,7 +72,7 @@ done
 pass "RED/GREEN Git evidence"
 
 if rg -n --hidden -g '!.git/**' -g '!.venv/**' \
-  '(AKIA[0-9A-Z]{16}|aws_secret_access_key\s*=|cfut_[A-Za-z0-9_-]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----)' .; then
+  "(AKIA[0-9A-Z]{16}|(?i:aws_secret_access_key['\"]?\s*[:=]\s*['\"]?[A-Za-z0-9/+=]{40}['\"]?)|cfut_[A-Za-z0-9_-]{20,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----)" .; then
   fail "possible committed credential"
 fi
 pass "credential-pattern scan"
