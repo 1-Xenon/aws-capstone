@@ -1,6 +1,26 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
+
+import boto3
+from botocore.config import Config as BotoConfig
+
+
+def create_aws_client(service_name: str, config: Mapping):
+    """Create an AWS client, using a local endpoint only when explicitly set."""
+    options = {
+        "region_name": config.get("AWS_REGION", "ap-southeast-1"),
+        "config": BotoConfig(ignore_configured_endpoint_urls=True),
+    }
+    endpoint_url = config.get("AWS_ENDPOINT_URL")
+    if endpoint_url:
+        options.update(
+            endpoint_url=endpoint_url,
+            aws_access_key_id=config.get("AWS_ACCESS_KEY_ID", "testing"),
+            aws_secret_access_key=config.get("AWS_SECRET_ACCESS_KEY", "testing"),
+        )
+    return boto3.client(service_name, **options)
 
 
 class SecretsStore:

@@ -232,11 +232,18 @@ def test_ecr_and_passrole_permissions_are_resource_and_service_scoped(resources)
 
 
 @pytest.mark.integration
-def test_buildspecs_cover_every_pipeline_quality_gate():
+def test_buildspecs_cover_every_pipeline_quality_gate(resources):
     expected = {
         "build.yml": ("black --check", "flake8", "pytest", "cov-fail-under=80"),
         "security.yml": ("bandit", "safety", "severity-level high"),
-        "integration.yml": ("pytest", "tests/integration", "tests/bdd"),
+        "integration.yml": (
+            "pytest",
+            "tests/integration",
+            "tests/bdd",
+            "floci/floci:1.5.33",
+            "FLOCI_ENDPOINT_URL",
+            "finally",
+        ),
         "post-deploy.yml": ("verify-deployment.sh", "verify-alarms.sh"),
     }
     for filename, required in expected.items():
@@ -248,6 +255,9 @@ def test_buildspecs_cover_every_pipeline_quality_gate():
     assert "ecr describe-images" in build
     assert "imageTag=${IMAGE_TAG}" in build
     assert "Reusing immutable image" in build
+
+    integration = resources["IntegrationProject"]["Properties"]["Environment"]
+    assert integration["PrivilegedMode"] is True
 
 
 @pytest.mark.integration
@@ -300,6 +310,7 @@ def test_main_template_is_uploaded_for_cloudformation_size_limit():
 @pytest.mark.integration
 def test_deployment_runs_non_mutating_preflight_before_provisioning():
     deploy = (ROOT / "scripts" / "deploy.sh").read_text(encoding="utf-8")
+    assert "AWS_ENDPOINT_URL" in deploy
     assert "scripts/preflight.sh" in deploy
     assert deploy.index("scripts/preflight.sh") < deploy.index(
         "aws cloudformation deploy"
@@ -308,6 +319,7 @@ def test_deployment_runs_non_mutating_preflight_before_provisioning():
     preflight_path = ROOT / "scripts" / "preflight.sh"
     assert preflight_path.is_file()
     preflight = preflight_path.read_text(encoding="utf-8")
+    assert "AWS_ENDPOINT_URL" in preflight
     for required in (
         "aws sts get-caller-identity",
         "scripts/verify-github.sh",

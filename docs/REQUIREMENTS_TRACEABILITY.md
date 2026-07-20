@@ -37,7 +37,7 @@ artefact or command that must exist before the project is complete.
 | Requirement | Planned evidence |
 |---|---|
 | At least five unit tests | `tests/unit/` and `pytest --collect-only` |
-| At least five mocked-AWS integration tests | `tests/integration/`, all AWS clients under `moto` |
+| At least five mocked-AWS integration tests | Five `test_aws_adapters.py` cases remain under `moto`; separate Floci contracts prove HTTP compatibility |
 | At least three BDD scenarios over two user stories | `features/*.feature`, `tests/bdd/` |
 | At least 15 tests total | `scripts/verify-deliverables.sh` and JUnit report |
 | At least 80% application coverage | `pytest --cov-fail-under=80`, `reports/coverage-html/index.html` |
@@ -52,7 +52,7 @@ artefact or command that must exist before the project is complete.
 | Automatic main-branch trigger | CodeConnections source action with change detection enabled |
 | Install, lint, unit test build | `buildspecs/build.yml` |
 | Bandit HIGH fails pipeline and Safety scan runs | `buildspecs/security.yml` |
-| Mocked integration tests | `buildspecs/integration.yml` |
+| Mocked and emulated integration tests | `buildspecs/integration.yml`, `compose.floci.yaml`, and `test_floci_aws_adapters.py` |
 | Coverage threshold enforced | pytest command in buildspec and project configuration |
 | SNS manual approval before production | Approval action wired to the SNS topic |
 | ECS/CodeDeploy blue-green zero-downtime deployment | two target groups, test listener, AppSpec, task definition and deployment group |

@@ -33,11 +33,12 @@ exist only after the owner authorises AWS spend.
 
 ## Stage 3 — verified locally
 
-- [x] 68 collected tests, exceeding all numeric minima
-- [x] 24 unit and 14 application/AWS integration tests
+- [x] 73 collected tests, exceeding all numeric minima
+- [x] 26 unit and 17 application/AWS integration tests
 - [x] Six BDD scenarios in two feature files traced to Stage 1
-- [x] All AWS integration calls mocked with Moto
-- [x] 84.15% branch-aware coverage with enforced 80% gate
+- [x] Five required AWS adapter tests isolated with Moto; three additional
+      contracts exercise pinned Floci over HTTP
+- [x] 84.49% branch-aware coverage with enforced 80% gate
 - [x] HTML coverage report committed under `reports/coverage-html`
 - [x] Black, Flake8 and pytest pre-commit hooks
 - [x] RED-before-GREEN Git history and raw reports retained
@@ -48,7 +49,7 @@ exist only after the owner authorises AWS spend.
 - [x] Seven ordered pipeline stages
 - [x] Install, Black, Flake8, pytest and 80% coverage gate
 - [x] Bandit HIGH/HIGH failure gate and Safety dependency scan
-- [x] Moto integration and BDD stage
+- [x] Moto, Floci AWS contract and BDD integration stage
 - [x] SNS manual approval before deploy with no bypass stage
 - [x] CodeDeploy ECS blue-green with two target groups/test listener/rollback
 - [x] Post-deploy database health and alarm verification

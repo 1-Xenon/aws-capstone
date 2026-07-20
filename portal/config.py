@@ -35,6 +35,7 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     WTF_CSRF_TIME_LIMIT = 3600
     AWS_REGION = os.getenv("AWS_REGION", "ap-southeast-1")
+    AWS_ENDPOINT_URL = os.getenv("AWS_ENDPOINT_URL", "")
     EXPECTED_ALB_ARN = os.getenv("EXPECTED_ALB_ARN", "")
     COGNITO_CLIENT_ID = os.getenv("COGNITO_CLIENT_ID", "")
     COGNITO_USER_POOL_ID = os.getenv("COGNITO_USER_POOL_ID", "")

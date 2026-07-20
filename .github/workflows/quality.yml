@@ -18,6 +18,16 @@ jobs:
     name: Quality Gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      FLOCI_ENDPOINT_URL: http://127.0.0.1:4566
+    services:
+      floci:
+        image: floci/floci:1.5.33
+        env:
+          FLOCI_DEFAULT_REGION: ap-southeast-1
+          FLOCI_STORAGE_MODE: memory
+        ports:
+          - 4566:4566
     steps:
       - name: Check out complete TDD history
         uses: actions/checkout@v7.0.0
