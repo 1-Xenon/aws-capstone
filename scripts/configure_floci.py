@@ -361,19 +361,47 @@ def ensure_acm_certificate(domain_name: str) -> str:
 
 def ensure_ecr_repository(repository_name: str) -> dict:
     client = aws_client("ecr")
+
     try:
-        return client.describe_repositories(repositoryNames=[repository_name])[
-            "repositories"
-        ][0]
+        response = client.describe_repositories(
+            repositoryNames=[repository_name]
+        )
+        return response["repositories"][0]
+
     except ClientError as error:
-        if not missing_resource(error):
+        error_code = error.response["Error"]["Code"]
+
+        if error_code != "RepositoryNotFoundException":
             raise
-    return client.create_repository(
-        repositoryName=repository_name,
-        imageScanningConfiguration={"scanOnPush": True},
-        imageTagMutability="IMMUTABLE",
-        tags=[{"Key": "Environment", "Value": "local-floci"}],
-    )["repository"]
+
+    try:
+        response = client.create_repository(
+            repositoryName=repository_name,
+            imageScanningConfiguration={
+                "scanOnPush": True,
+            },
+            imageTagMutability="IMMUTABLE",
+            tags=[
+                {
+                    "Key": "Environment",
+                    "Value": "local-floci",
+                }
+            ],
+        )
+        return response["repository"]
+
+    except ClientError as error:
+        error_code = error.response["Error"]["Code"]
+
+        # Another startup process may have created it
+        # between describe and create.
+        if error_code == "RepositoryAlreadyExistsException":
+            response = client.describe_repositories(
+                repositoryNames=[repository_name]
+            )
+            return response["repositories"][0]
+
+        raise
 
 
 def portal_template_path() -> Path:
