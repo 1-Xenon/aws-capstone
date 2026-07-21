@@ -27,6 +27,30 @@ and records both native event/file counts as zero. It must not be cited as AWS
 CloudTrail evidence. See [FLOCI_LOCAL.md](FLOCI_LOCAL.md) for commands and the
 complete boundary.
 
+### Local stress and alarm demonstration
+
+The stress helper sends real concurrent requests through the authentication
+gateway, portal, and PostgreSQL health path. It reports throughput, response
+codes, and p50/p95/p99 latency, publishes the corresponding local metric, then
+explicitly moves the chosen alarms to `ALARM`. The explicit state bridge is
+required because Floci 1.5.33 stores metrics but does not evaluate alarms.
+
+```bash
+python scripts/stress_floci.py run --alarm all --requests 1000 --concurrency 64
+```
+
+Inspect `http://127.0.0.1:8082/dashboard` while the alarms remain active. Reset
+the metrics and alarms afterward:
+
+```bash
+python scripts/stress_floci.py recover --alarm all
+```
+
+Both commands reject non-loopback AWS and HTTP targets. CPU, latency, and error
+metric values are deliberately pushed beyond the configured demonstration
+thresholds; this proves notification and response wiring, not production AWS
+alarm evaluation or an accredited capacity limit.
+
 ## Dashboard and alarm response
 
 ### CPU alarm
