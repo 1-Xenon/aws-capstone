@@ -103,6 +103,14 @@ local pipeline with:
 uv run python scripts/run_floci_pipeline.py --approve
 ```
 
+Stress the real local frontend, portal, and database path and leave all
+application alarms active for dashboard inspection:
+
+```bash
+uv run python scripts/stress_floci.py run --alarm all --requests 1000 --concurrency 64
+uv run python scripts/stress_floci.py recover --alarm all
+```
+
 Run the isolated restricted-role IAM enforcement profile with:
 
 ```bash
