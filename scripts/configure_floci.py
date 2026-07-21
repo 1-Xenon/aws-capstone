@@ -363,9 +363,7 @@ def ensure_ecr_repository(repository_name: str) -> dict:
     client = aws_client("ecr")
 
     try:
-        response = client.describe_repositories(
-            repositoryNames=[repository_name]
-        )
+        response = client.describe_repositories(repositoryNames=[repository_name])
         return response["repositories"][0]
 
     except ClientError as error:
@@ -396,9 +394,7 @@ def ensure_ecr_repository(repository_name: str) -> dict:
         # Another startup process may have created it
         # between describe and create.
         if error_code == "RepositoryAlreadyExistsException":
-            response = client.describe_repositories(
-                repositoryNames=[repository_name]
-            )
+            response = client.describe_repositories(repositoryNames=[repository_name])
             return response["repositories"][0]
 
         raise
