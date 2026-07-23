@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Architecture control · Personnel Portal{% endblock %}
+{% block content %}
+<div class="admin-heading">
+  <div>
+    <p class="eyebrow">Administrator management plane</p>
+    <h1>Architecture control</h1>
+    <p class="lead">Operate delivery, compute, identity, recovery, and monitoring without routine access to personnel records.</p>
+  </div>
+  <span class="boundary-badge">No default personnel-data access</span>
+</div>
+
+<div class="control-grid">
+  {% for section in sections %}
+  <section class="panel control-card">
+    <div class="control-title">
+      <h2>{{ section.title }}</h2>
+      <span class="control-status {{ section.status|lower }}">{{ section.status }}</span>
+    </div>
+    <dl>
+      {% for fact in section.facts %}
+      <dt>{{ fact.label }}</dt>
+      <dd>{{ fact.value }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="panel admin-actions">
+  <h2>Controlled operations</h2>
+  <p>Every operation is role-gated, resource-scoped, CSRF-protected, and written to the architecture audit log.</p>
+  <div class="action-row">
+    <form method="post" action="{{ url_for('portal.administrator_architecture_action', action='start-pipeline') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Start delivery pipeline</button>
+    </form>
+    <form method="post" action="{{ url_for('portal.administrator_architecture_action', action='redeploy-service') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Redeploy application service</button>
+    </form>
+    <form method="post" action="{{ url_for('portal.administrator_architecture_action', action='create-snapshot') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">Create recovery checkpoint</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Recent Administrator actions</h2>
+  {% if recent_actions %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Action</th><th>Resource</th></tr></thead>
+      <tbody>
+        {% for event in recent_actions %}
+        <tr>
+          <td>{{ event.occurred_at }}</td>
+          <td>{{ event.action }}</td>
+          <td>{{ event.resource_id }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="lead">No Administrator operations have been recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

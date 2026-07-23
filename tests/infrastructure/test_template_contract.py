@@ -132,7 +132,63 @@ def test_pipeline_has_all_required_stages_in_order(resources):
     ]
     approval = pipeline["Properties"]["Stages"][4]["Actions"][0]
     assert approval["ActionTypeId"]["Category"] == "Approval"
+    assert approval["Name"] == "AdministratorApproval"
     assert "NotificationArn" in approval["Configuration"]
+
+
+@pytest.mark.integration
+def test_cognito_role_hierarchy_includes_scoped_administrator(resources):
+    groups = {
+        resource["Properties"]["GroupName"]: resource["Properties"]
+        for resource in resources_of_type(resources, "AWS::Cognito::UserPoolGroup")
+    }
+    assert set(groups) == {"User", "Officer", "Administrator"}
+    assert groups["Administrator"]["Precedence"] < groups["Officer"]["Precedence"]
+    assert groups["Officer"]["Precedence"] < groups["User"]["Precedence"]
+    assert "architecture" in groups["Administrator"]["Description"].lower()
+
+
+@pytest.mark.integration
+def test_administrator_control_permissions_are_explicit_and_resource_scoped(
+    resources,
+):
+    policies = resources["TaskRole"]["Properties"]["Policies"]
+    control = next(
+        policy
+        for policy in policies
+        if policy["PolicyName"] == "AdministratorArchitectureControl"
+    )
+    statements = control["PolicyDocument"]["Statement"]
+    actions = {
+        action
+        for statement in statements
+        for action in (
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+    }
+    assert {
+        "codepipeline:GetPipelineState",
+        "codepipeline:StartPipelineExecution",
+        "ecs:UpdateService",
+        "rds:CreateDBSnapshot",
+        "cognito-idp:ListGroups",
+        "cloudwatch:DescribeAlarms",
+        "cloudtrail:GetTrailStatus",
+    } <= actions
+    for statement in statements:
+        statement_actions = (
+            statement["Action"]
+            if isinstance(statement["Action"], list)
+            else [statement["Action"]]
+        )
+        if {
+            "codepipeline:StartPipelineExecution",
+            "ecs:UpdateService",
+            "rds:CreateDBSnapshot",
+        }.intersection(statement_actions):
+            assert statement["Resource"] != "*"
 
 
 @pytest.mark.integration
@@ -500,7 +556,7 @@ def test_live_evidence_proves_stack_dashboard_pipeline_audit_and_exact_approval(
         "UPDATE_COMPLETE",
     ):
         assert required in capture
-    for required in ("TeamLeadApproval", "Approved", "EXPECTED_ACTIONS"):
+    for required in ("AdministratorApproval", "Approved", "EXPECTED_ACTIONS"):
         assert required in validator
 
 

@@ -20,12 +20,16 @@
       {% endif %}
     </header>
     <nav aria-label="Primary">
+      {% if g.identity and g.identity.role == 'Administrator' %}
+      <a href="{{ url_for('portal.administrator_architecture') }}">Architecture control</a>
+      {% else %}
       <a href="{{ url_for('portal.dashboard') }}">Overview</a>
       <a href="{{ url_for('portal.profile') }}">Profile</a>
       <a href="{{ url_for('portal.leave') }}">Leave</a>
       <a href="{{ url_for('portal.orders') }}">Orders</a>
       {% if g.identity and g.identity.role == 'Officer' %}
       <a href="{{ url_for('portal.officer_leave') }}">Officer queue</a>
+      {% endif %}
       {% endif %}
     </nav>
     <main>

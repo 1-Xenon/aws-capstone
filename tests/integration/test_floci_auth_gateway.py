@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from http.cookiejar import CookieJar
 import os
+import re
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
@@ -74,6 +75,44 @@ def test_floci_officer_group_reaches_officer_page(auth_gateway_url):
     ) as response:  # nosec B310
         assert response.status == 200
         assert "Leave" in response.read().decode()
+
+
+def test_floci_administrator_reaches_control_plane_but_not_personnel_pages(
+    auth_gateway_url,
+):
+    opener = sign_in(
+        auth_gateway_url,
+        "admin@example.test",
+        "LocalAdministrator123!",
+    )
+    with opener.open(
+        f"{auth_gateway_url}/administrator/architecture", timeout=15
+    ) as response:  # nosec B310
+        page = response.read().decode()
+    assert "Architecture control" in page
+    assert "No default personnel-data access" in page
+    assert "UNCONFIGURED" not in page
+    assert "UNAVAILABLE" not in page
+
+    with pytest.raises(HTTPError) as error:
+        opener.open(f"{auth_gateway_url}/orders", timeout=10)  # nosec B310
+    assert error.value.code == 403
+
+    csrf_token = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        page,
+    ).group(1)
+    request = Request(
+        f"{auth_gateway_url}/administrator/architecture/create-snapshot",
+        data=urlencode({"csrf_token": csrf_token}).encode(),
+        method="POST",
+    )
+    with opener.open(request, timeout=20) as response:  # nosec B310
+        result = response.read().decode()
+    assert response.status == 200
+    assert "Local recovery checkpoint" in result
+    assert "Floci snapshot substitute" in result
+    assert "ADMIN_RECOVERY_CHECKPOINT_CREATED" in result
 
 
 def test_direct_portal_does_not_enable_demo_auth():

@@ -12,6 +12,7 @@ from flask import abort, current_app, g, redirect, request, session, url_for
 ALB_KEY_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 AWS_REGION = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d$")
 COGNITO_POOL_ID = re.compile(r"^[a-z]{2}(?:-gov)?-[a-z]+-\d_[A-Za-z0-9]+$")
+PORTAL_ROLES = ("Administrator", "Officer", "User")
 
 
 @lru_cache(maxsize=32)
@@ -129,6 +130,17 @@ def _verified_cognito_access_claims(access_token: str) -> dict:
     return claims
 
 
+def _role_from_groups(groups) -> str:
+    if isinstance(groups, str):
+        groups = [groups]
+    if not isinstance(groups, (list, tuple, set)):
+        abort(403)
+    for role in PORTAL_ROLES:
+        if role in groups:
+            return role
+    abort(403)
+
+
 def current_identity() -> dict | None:
     """Return the authenticated identity.
 
@@ -139,6 +151,13 @@ def current_identity() -> dict | None:
     """
     identity = session.get("identity")
     if identity:
+        if (
+            not isinstance(identity, dict)
+            or identity.get("role") not in PORTAL_ROLES
+            or not identity.get("service_number")
+            or not identity.get("display_name")
+        ):
+            abort(401)
         return identity
 
     subject = request.headers.get("x-amzn-oidc-identity")
@@ -156,9 +175,7 @@ def current_identity() -> dict | None:
     if claims.get("sub") != subject or access_claims.get("sub") != subject:
         abort(401)
     groups = access_claims.get("cognito:groups", [])
-    if isinstance(groups, str):
-        groups = [groups]
-    role = "Officer" if "Officer" in groups else "User"
+    role = _role_from_groups(groups)
     return {
         "service_number": claims.get("custom:service_number", subject),
         "display_name": claims.get("name") or claims.get("email") or subject,
@@ -180,12 +197,27 @@ def login_required(view):
     return wrapped
 
 
-def officer_required(view):
-    @wraps(view)
-    @login_required
-    def wrapped(*args, **kwargs):
-        if g.identity["role"] != "Officer":
-            abort(403)
-        return view(*args, **kwargs)
+def role_required(*roles):
+    def decorator(view):
+        @wraps(view)
+        @login_required
+        def wrapped(*args, **kwargs):
+            if g.identity["role"] not in roles:
+                abort(403)
+            return view(*args, **kwargs)
 
-    return wrapped
+        return wrapped
+
+    return decorator
+
+
+def personnel_required(view):
+    return role_required("User", "Officer")(view)
+
+
+def officer_required(view):
+    return role_required("Officer")(view)
+
+
+def administrator_required(view):
+    return role_required("Administrator")(view)

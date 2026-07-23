@@ -15,7 +15,7 @@ EXPECTED_ACTIONS = (
     ("Build", "TestPackagePublish"),
     ("SecurityScan", "BanditAndSafety"),
     ("IntegrationTest", "MockedAwsAndBdd"),
-    ("Approval", "TeamLeadApproval"),
+    ("Approval", "AdministratorApproval"),
     ("Deploy", "EcsBlueGreen"),
     ("Verify", "HealthAndAlarms"),
 )
@@ -137,7 +137,7 @@ def validate_approval_events(payload: dict[str, Any], pipeline: str) -> str:
             detail.get("eventName") == "PutApprovalResult"
             and request.get("pipelineName") == pipeline
             and request.get("stageName") == "Approval"
-            and request.get("actionName") == "TeamLeadApproval"
+            and request.get("actionName") == "AdministratorApproval"
             and result.get("status") == "Approved"
         ):
             matched.append(
@@ -145,7 +145,7 @@ def validate_approval_events(payload: dict[str, Any], pipeline: str) -> str:
             )
     if not matched:
         raise ValueError(
-            f"no exact Approved TeamLeadApproval event found for {pipeline}"
+            f"no exact Approved AdministratorApproval event found for {pipeline}"
         )
     rows = ["EVENT TIME | APPROVER | EVENT ID"]
     rows.extend(" | ".join(row) for row in matched)

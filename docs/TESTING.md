@@ -8,7 +8,7 @@
 | US-02 leave | dates, reason, state, officer decision, ownership | persistence, audit, role denial, approval | submit, approve, invalid range |
 | US-03 orders | repository scoping via route policy | signed-in user sees only own order | soldier views assignment order |
 | AWS adapters | — | Moto plus live Floci auth, data-plane, delivery, operations, inventory, and IAM contracts | — |
-| Infrastructure/pipeline | — | 24 CloudFormation/evidence/container contract tests + `cfn-lint` | — |
+| Infrastructure/pipeline | — | 26 CloudFormation/evidence/container contract tests + `cfn-lint` | — |
 
 The suite is organised into unit, integration, infrastructure, and BDD
 categories and exceeds the required minima. The exact collected count is

@@ -99,6 +99,7 @@ services:
       - ./infrastructure/cloudformation/portal.yaml:/opt/portal/portal.yaml:ro
       - .:/opt/portal/source:ro
     environment:
+      DOCKER_HOST: tcp://floci-docker-proxy:2375
       FLOCI_DEFAULT_REGION: "${AWS_REGION:-ap-southeast-1}"
       FLOCI_DEFAULT_ACCOUNT_ID: "000000000000"
       FLOCI_HOSTNAME: floci
@@ -156,6 +157,7 @@ services:
       PORTAL_FLOCI_COGNITO_USER_POOL_ID: "${PORTAL_FLOCI_COGNITO_USER_POOL_ID:-ap-southeast-1_armypersonnelportallocal}"
       PORTAL_FLOCI_USER_PASSWORD: "${PORTAL_FLOCI_USER_PASSWORD:-LocalUser123!}"
       PORTAL_FLOCI_OFFICER_PASSWORD: "${PORTAL_FLOCI_OFFICER_PASSWORD:-LocalOfficer123!}"
+      PORTAL_FLOCI_ADMINISTRATOR_PASSWORD: "${PORTAL_FLOCI_ADMINISTRATOR_PASSWORD:-LocalAdministrator123!}"
 
   portal-auth:
     image: "${PORTAL_FLOCI_IMAGE:-army-personnel-portal:floci}"
@@ -208,6 +210,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
+      DOCKER_HOST: tcp://floci-docker-proxy:2375
       FLOCI_ENDPOINT: http://floci:4566
       AWS_REGION: "${AWS_REGION:-ap-southeast-1}"
       AWS_ACCESS_KEY_ID: testing

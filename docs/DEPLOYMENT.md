@@ -98,12 +98,15 @@ No resource is created manually in the AWS Console.
 
 1. Confirm the SNS subscription email. Until confirmed, approval notification
    delivery is not proven.
-2. In Cognito, provision synthetic demonstration users and assign `User` or
-   `Officer` groups. Set the `custom:service_number` claim to a matching
-   synthetic profile. For the capstone, never load real personnel data.
+2. In Cognito, provision synthetic demonstration identities and assign exactly
+   one `User`, `Officer`, or `Administrator` group. User and Officer identities
+   receive a matching synthetic `custom:service_number`; Administrator uses a
+   management identity with no personnel profile. For the capstone, never load
+   real personnel data.
 3. Merge a tested change to protected `main` and observe the automatic pipeline.
 4. Review Build, security and integration reports.
-5. Approve the Stage 5 `Approval` action manually. This is the sole production
+5. An authorised Administrator approves the Stage 5
+   `Approval/AdministratorApproval` action manually. This is the sole production
    approval; the subsequent CodeDeploy traffic shift proceeds automatically
    once the healthy green task set is ready.
 6. Observe green target health, traffic shift, alarm checks, and Verify success.
@@ -123,7 +126,7 @@ Capture fails unless the stack is successfully complete; the dashboard is live;
 all seven actions from one pipeline execution succeeded and appear in its
 CloudWatch audit log; the CodeDeploy ID from that exact action succeeded; the
 configured approval email is confirmed; CloudTrail contains the exact,
-time-bounded `Approval/TeamLeadApproval=Approved` request; the controlled drift
+time-bounded `Approval/AdministratorApproval=Approved` request; the controlled drift
 is repaired back to `IN_SYNC`; active production targets are healthy; and every
 alarm has data and is not in `ALARM`.
 

@@ -15,8 +15,9 @@ is not modified for emulator compatibility.
 
 1. Cloudflare provides DNS only; TLS terminates at the Application Load Balancer
    using a DNS-validated ACM certificate.
-2. The ALB requires Cognito authentication. The user pool has `User` and
-   `Officer` groups and optional software-token MFA.
+2. The ALB requires Cognito authentication. The user pool has `User`,
+   `Officer`, and higher-precedence `Administrator` groups and optional
+   software-token MFA.
 3. The ALB sends authenticated traffic to one of two CodeDeploy-managed target
    groups. ECS tasks have no public address and accept port 8080 only from the
    ALB security group.
@@ -27,6 +28,15 @@ is not modified for emulator compatibility.
 6. RDS creates and rotates its master secret; ECS injects individual secret
    fields at task start. No password appears in a template or task environment
    property.
+
+## Administrator management plane
+
+The Administrator role is intentionally separate from the personnel request
+path. It can read architecture health across Cognito groups, CodePipeline,
+ECS/Auto Scaling, RDS, CloudWatch, and CloudTrail. Three resource-scoped,
+audited controls can start the delivery pipeline, force a new ECS deployment,
+or request an RDS snapshot. Application guards deny Administrator access to the
+User and Officer data routes by default.
 
 ## Network layout
 
@@ -104,7 +114,7 @@ retains audit records for seven years.
 
 ### Security
 
-- Cognito authentication, role/ownership authorization, optional MFA, private
+- Cognito authentication, three-role authorization, optional MFA, private
   tiers, NACLs, least-privilege workload/build/deployment roles, IMDSv2, TLS,
   encryption at rest, managed secrets, immutable images, CloudTrail, and audit
   events.

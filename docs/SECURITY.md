@@ -15,6 +15,8 @@ incident process, vulnerability SLA, and authority to operate.
 | Stolen user credentials | Cognito, optional TOTP MFA, HTTPS, short ALB session | Enforce MFA and organisational identity federation for real use |
 | User reads another profile/order | Service-number claim, route scoping, ownership tests | Add database row-level security for higher assurance |
 | User spoofs Officer role | ALB identity token and Cognito access token signatures/issuers verified; role derives only from the access token's group claim; ECS reachable only from ALB | Rotate sessions and add organisational identity assurance for real use |
+| Administrator inherits personnel access | Dedicated route guard; Administrator is denied from User/Officer data routes; architecture service never queries personnel tables or Cognito users | Add database row-level security and separate workforce/admin identity realms for accredited use |
+| Administrator performs an unsafe control action | CSRF, exact Cognito group, enumerated operations, resource-scoped IAM, architecture audit event, CloudTrail | Require MFA, just-in-time access, and multi-person approval in GCC |
 | Cross-site request submits a mutation | Global CSRF validation and per-form session token on every POST; secure, HTTP-only, SameSite session cookie | Preserve origin controls if a separate frontend is introduced |
 | SQL injection | SQLAlchemy parameters, strict validators | Continue SAST and dependency scanning |
 | Secret disclosure | RDS-managed password, Secrets Manager injection, NoEcho parameter, `.gitignore`, least-privilege secret access | Rotate Safety key and app signing secret after evidence window |
@@ -31,7 +33,8 @@ CloudFormation defines separate trust boundaries:
 - EC2 container-instance role: ECS registration/polling, image pull, log write;
 - task execution role: pull the one repository, write the one log group, read the
   database and application secrets;
-- task role: application metric namespace only;
+- task role: application metric namespace plus enumerated Administrator
+  control-plane reads and resource-scoped pipeline/ECS/RDS operations;
 - CodeBuild role: artifact access, ECR publishing, task description, alarm read,
   and scoped test/coverage report publication;
 - CodeDeploy role: ECS task-set and target-group traffic shifting, deployment
@@ -66,7 +69,8 @@ authorization separately verifies the forwarded Cognito access token with the
 pool's regional JWKS. It requires RS256, the exact issuer/client, `token_use` of
 `access`, expiry, and the same subject before reading `cognito:groups`. Both key
 sets are bounded and cached; malformed, expired, wrongly signed, or wrongly
-issued tokens return HTTP 401.
+issued tokens return HTTP 401. The role resolver prioritises Administrator over
+Officer over User and returns HTTP 403 when no recognised group is present.
 The ALB security group permits HTTPS egress to Cognito's public token/user-info
 endpoints, while backend ingress remains restricted to the ALB security group.
 

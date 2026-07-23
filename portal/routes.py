@@ -15,9 +15,14 @@ from flask import (
     url_for,
 )
 
-from portal.auth import login_required, officer_required
+from portal.auth import (
+    administrator_required,
+    login_required,
+    officer_required,
+    personnel_required,
+)
 from portal.extensions import db
-from portal.models import AssignmentOrder, LeaveRequest, UserProfile
+from portal.models import AssignmentOrder, AuditEvent, LeaveRequest, UserProfile
 from portal.repositories import (
     SqlAlchemyAuditLog,
     SqlAlchemyLeaveRepository,
@@ -25,6 +30,10 @@ from portal.repositories import (
 )
 from portal.services.leave import LeaveService, LeaveValidationError
 from portal.services.profile import ProfileService, ProfileValidationError
+from portal.services.architecture import (
+    ArchitectureOperationError,
+    ArchitectureService,
+)
 
 
 portal = Blueprint("portal", __name__)
@@ -32,6 +41,10 @@ portal = Blueprint("portal", __name__)
 
 def leave_service():
     return LeaveService(SqlAlchemyLeaveRepository(), SqlAlchemyAuditLog())
+
+
+def architecture_service():
+    return ArchitectureService(current_app.config)
 
 
 @portal.get("/")
@@ -42,6 +55,8 @@ def index():
 @portal.get("/dashboard")
 @login_required
 def dashboard():
+    if g.identity["role"] == "Administrator":
+        return redirect(url_for("portal.administrator_architecture"))
     number = g.identity["service_number"]
     leave = LeaveRequest.query.filter_by(service_number=number).all()
     orders = AssignmentOrder.query.filter_by(service_number=number).all()
@@ -49,7 +64,7 @@ def dashboard():
 
 
 @portal.route("/profile", methods=["GET", "POST"])
-@login_required
+@personnel_required
 def profile():
     number = g.identity["service_number"]
     model = db.session.get(UserProfile, number)
@@ -76,7 +91,7 @@ def profile():
 
 
 @portal.route("/leave", methods=["GET", "POST"])
-@login_required
+@personnel_required
 def leave():
     number = g.identity["service_number"]
     if request.method == "POST":
@@ -102,7 +117,7 @@ def leave():
 
 
 @portal.post("/leave/<int:leave_id>/cancel")
-@login_required
+@personnel_required
 def cancel_leave(leave_id):
     try:
         leave_service().cancel(leave_id, g.identity["service_number"])
@@ -115,7 +130,7 @@ def cancel_leave(leave_id):
 
 
 @portal.get("/orders")
-@login_required
+@personnel_required
 def orders():
     records = AssignmentOrder.query.filter_by(
         service_number=g.identity["service_number"]
@@ -148,22 +163,79 @@ def decide_leave(leave_id):
     return redirect(url_for("portal.officer_leave"))
 
 
+@portal.get("/administrator/architecture")
+@administrator_required
+def administrator_architecture():
+    recent_actions = (
+        AuditEvent.query.filter(AuditEvent.action.like("ADMIN_%"))
+        .order_by(AuditEvent.occurred_at.desc())
+        .limit(10)
+        .all()
+    )
+    return render_template(
+        "administrator_architecture.html",
+        sections=architecture_service().overview(),
+        recent_actions=recent_actions,
+    )
+
+
+@portal.post("/administrator/architecture/<action>")
+@administrator_required
+def administrator_architecture_action(action):
+    service = architecture_service()
+    operations = {
+        "start-pipeline": ("ADMIN_PIPELINE_STARTED", service.start_pipeline),
+        "redeploy-service": ("ADMIN_SERVICE_REDEPLOYED", service.redeploy_service),
+        "create-snapshot": (
+            "ADMIN_RECOVERY_CHECKPOINT_CREATED",
+            service.create_database_snapshot,
+        ),
+    }
+    if action not in operations:
+        abort(404)
+    audit_action, operation = operations[action]
+    try:
+        result = operation()
+        SqlAlchemyAuditLog().record(
+            actor=g.identity["service_number"],
+            action=audit_action,
+            resource_type="ArchitectureControl",
+            resource_id=result["resource_id"],
+            details={"operation": action},
+        )
+        db.session.commit()
+        flash(result["message"], "success")
+    except ArchitectureOperationError as error:
+        db.session.rollback()
+        flash(f"Architecture operation failed: {error}", "error")
+    return redirect(url_for("portal.administrator_architecture"))
+
+
 @portal.get("/demo/login/<role>")
 def demo_login(role):
     if not current_app.config["DEMO_AUTH_ENABLED"]:
         abort(404)
-    if role.lower() == "officer":
+    normalised = role.lower()
+    if normalised == "administrator":
+        session["identity"] = {
+            "service_number": "A0000001A",
+            "display_name": "MAJ Sarah Chen",
+            "role": "Administrator",
+        }
+    elif normalised == "officer":
         session["identity"] = {
             "service_number": "O7654321B",
             "display_name": "CPT Maya Lim",
             "role": "Officer",
         }
-    else:
+    elif normalised == "user":
         session["identity"] = {
             "service_number": "S1234567A",
             "display_name": "3SG Alex Tan",
             "role": "User",
         }
+    else:
+        abort(404)
     return redirect(url_for("portal.dashboard"))
 
 

@@ -79,3 +79,14 @@ def officer_client(client):
             "role": "Officer",
         }
     return client
+
+
+@pytest.fixture()
+def administrator_client(client):
+    with client.session_transaction() as session:
+        session["identity"] = {
+            "service_number": "A0000001A",
+            "display_name": "MAJ Sarah Chen",
+            "role": "Administrator",
+        }
+    return client

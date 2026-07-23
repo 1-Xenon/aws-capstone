@@ -25,7 +25,7 @@ exist only after the owner authorises AWS spend.
 - [x] Multi-AZ encrypted RDS, minimum-two ASG/tasks and horizontal scaling
 - [x] CPU, error, latency and unhealthy-target alarms plus dashboard
 - [x] Mixed on-demand/Spot and S3/ECR lifecycle policies
-- [x] `cfn-lint` clean and 24 infrastructure/evidence/container contracts pass
+- [x] `cfn-lint` clean and 26 infrastructure/evidence/container contracts pass
 - [x] AWS `ValidateTemplate` accepts an equivalent size-bounded copy of the
       complete main-template resource graph without creating resources
 - [ ] Deploy stack successfully during paid evidence window
@@ -33,12 +33,12 @@ exist only after the owner authorises AWS spend.
 
 ## Stage 3 — verified locally
 
-- [x] 73 collected tests, exceeding all numeric minima
-- [x] 26 unit and 17 application/AWS integration tests
+- [x] 147 collected tests, exceeding all numeric minima
+- [x] 79 unit and 36 application/AWS integration tests
 - [x] Six BDD scenarios in two feature files traced to Stage 1
-- [x] Five required AWS adapter tests isolated with Moto; three additional
-      contracts exercise pinned Floci over HTTP
-- [x] 84.49% branch-aware coverage with enforced 80% gate
+- [x] Five required AWS adapter tests isolated with Moto; additional contracts
+      exercise pinned Floci over HTTP
+- [x] 86.07% branch-aware coverage with enforced 80% gate
 - [x] HTML coverage report committed under `reports/coverage-html`
 - [x] Black, Flake8 and pytest pre-commit hooks
 - [x] RED-before-GREEN Git history and raw reports retained

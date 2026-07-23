@@ -2,13 +2,23 @@
 
 ## Capabilities
 
-The Flask application implements three aligned user stories:
+The Flask application implements three separated role surfaces:
 
 - personnel view and update their own email and phone;
 - personnel submit, track, and cancel pending leave;
 - officers approve or reject pending leave with a comment;
 - personnel view only their own assignment orders;
+- administrators inspect identity, delivery, compute, data/recovery,
+  observability, and audit state;
+- administrators can start the delivery pipeline, request an ECS redeployment,
+  and create an RDS recovery snapshot; Floci records an explicitly labelled S3
+  recovery checkpoint because its RDS snapshot API is unavailable;
 - every state-changing operation records an attributable audit event.
+
+Administrator is a management-plane role above Officer, not a superset of
+Officer business access. Administrator requests receive HTTP 403 on profile,
+leave, orders, and the Officer queue. The architecture dashboard does not query
+personnel tables or enumerate Cognito users.
 
 The interface is responsive and carries an `OFFICIAL (CLOSED)` demonstration
 marking. All repository fixtures use reserved `.test` email addresses and
@@ -24,6 +34,7 @@ synthetic service numbers.
 | `portal/routes.py` | HTTP orchestration, authorization, commits/rollbacks |
 | `portal/auth.py` | Signed session in demo; ALB/Cognito claims in production |
 | `portal/aws.py` | Testable AWS client/adapters for Secrets Manager, SNS and Cognito |
+| `portal/services/architecture.py` | Scoped Administrator control-plane reads and operations |
 | `portal/local_auth_gateway.py` | Local Cognito sign-in and ALB-equivalent identity front door |
 | `portal/local_operations.py` | Local SNS capture and operations dashboard substitute |
 | `portal/models.py` | Profile, leave, assignment and audit schema |
@@ -62,13 +73,16 @@ ECS only accepts the ALB security group. The application verifies the token's
 regional ES256 signature, expected ALB signer ARN, Cognito client ID, expiry,
 and subject. It separately verifies the forwarded Cognito RS256 access token's
 pool issuer, app client, access-token use, expiry, and matching subject before
-deriving `Officer` from `cognito:groups`; it ignores caller role headers. The
+deriving `Administrator`, `Officer`, or `User` from `cognito:groups`; it ignores
+caller role headers. Precedence is Administrator, then Officer, then User, and
+an identity with no recognised group is denied rather than silently becoming a
+User. The
 Cognito `custom:service_number` user-info attribute binds portal ownership to
 the personnel record.
 
 `DEMO_AUTH_ENABLED` is false by default and explicitly false in CloudFormation.
-When enabled locally, the signed Flask session offers fixed synthetic User and
-Officer identities. It must never be enabled in AWS.
+When enabled locally, the signed Flask session offers fixed synthetic User,
+Officer, and Administrator identities. It must never be enabled in AWS.
 
 Every state-changing route is POST-only and protected by Flask-WTF's global
 CSRF check. Each rendered profile, leave, decision, cancellation, and sign-out
@@ -94,6 +108,9 @@ environments. No credentials are logged.
 ## Operational behavior
 
 - `/health` performs a database round trip and is used by the container and ALB.
+- `/administrator/architecture` is role-gated and reports only control-plane
+  metadata; its POST actions are CSRF protected, resource scoped in IAM, and
+  recorded as `ADMIN_*` audit events.
 - Each request emits latency and server-error EMF as one raw JSON stdout event,
   suitable for metric extraction by the ECS `awslogs` stream.
 - Security response headers deny framing and MIME sniffing and establish a

@@ -88,7 +88,7 @@ def run_pipeline(
                 item
                 for item in states
                 if item["stage"] == "Approval"
-                and item["action"] == "TeamLeadApproval"
+                and item["action"] == "AdministratorApproval"
                 and item["execution"].get("status") == "InProgress"
                 and item["execution"].get("token")
             ),
@@ -98,12 +98,12 @@ def run_pipeline(
             client.put_approval_result(
                 pipelineName=pipeline_name,
                 stageName="Approval",
-                actionName="TeamLeadApproval",
+                actionName="AdministratorApproval",
                 result={"status": "Approved", "summary": approval_summary},
                 token=manual["execution"]["token"],
             )
             approved = True
-            print("Approved local TeamLeadApproval action.", file=sys.stderr)
+            print("Approved local AdministratorApproval action.", file=sys.stderr)
         elif manual and not approve:
             print(
                 "Manual approval is waiting; approve it in Floci or rerun with "

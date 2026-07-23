@@ -46,7 +46,7 @@ def test_action_evidence_resolves_the_exact_successful_deployment():
         {"actionExecutionDetails": details}
     )
     assert deployment_id == "d-EXACTDEPLOYMENT"
-    assert "Approval | TeamLeadApproval | Succeeded" in summary
+    assert "Approval | AdministratorApproval | Succeeded" in summary
 
 
 def test_action_evidence_rejects_an_incomplete_action_set():
@@ -109,7 +109,7 @@ def test_approval_requires_exact_approved_stage_and_action():
                 "requestParameters": {
                     "pipelineName": pipeline,
                     "stageName": "Approval",
-                    "actionName": "TeamLeadApproval",
+                    "actionName": "AdministratorApproval",
                     "result": {"status": "Approved"},
                 },
             }
