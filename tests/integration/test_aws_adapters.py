@@ -68,6 +68,20 @@ def test_cognito_directory_creates_user_in_expected_group():
 
 @pytest.mark.integration
 @mock_aws
+def test_cognito_directory_supports_administrator_group():
+    client = moto_client("cognito-idp")
+    pool_id = client.create_user_pool(PoolName="portal")["UserPool"]["Id"]
+    client.create_group(GroupName="Administrator", UserPoolId=pool_id)
+    directory = CognitoDirectory(client, pool_id)
+    directory.provision("admin@example.test", "Administrator")
+    groups = client.admin_list_groups_for_user(
+        Username="admin@example.test", UserPoolId=pool_id
+    )["Groups"]
+    assert [group["GroupName"] for group in groups] == ["Administrator"]
+
+
+@pytest.mark.integration
+@mock_aws
 def test_cognito_directory_rejects_unknown_role_before_aws_call():
     client = moto_client("cognito-idp")
     pool_id = client.create_user_pool(PoolName="portal")["UserPool"]["Id"]

@@ -50,7 +50,7 @@ class SnsNotifier:
 
 
 class CognitoDirectory:
-    ROLES = {"User", "Officer"}
+    ROLES = {"Administrator", "Officer", "User"}
 
     def __init__(self, client, user_pool_id: str):
         self.client = client

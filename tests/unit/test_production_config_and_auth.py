@@ -7,7 +7,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from flask import Flask
-from werkzeug.exceptions import Unauthorized
+from werkzeug.exceptions import Forbidden, Unauthorized
 
 import portal.auth as auth
 from portal.auth import current_identity
@@ -191,6 +191,44 @@ def test_non_officer_cognito_group_maps_to_user(alb_keys, cognito_keys):
         identity = current_identity()
     assert identity["role"] == "User"
     assert identity["display_name"] == "alex@example.test"
+
+
+def test_administrator_group_has_priority_over_officer_and_user(alb_keys, cognito_keys):
+    app = authenticated_app()
+    token = signed_claims(
+        alb_keys,
+        {
+            "sub": "cognito-subject",
+            "email": "admin@example.test",
+        },
+    )
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": token,
+        "x-amzn-oidc-accesstoken": signed_access_token(
+            cognito_keys,
+            ["User", "Officer", "Administrator"],
+        ),
+    }
+    with app.test_request_context(headers=headers):
+        identity = current_identity()
+    assert identity["role"] == "Administrator"
+    assert identity["display_name"] == "admin@example.test"
+
+
+def test_unknown_cognito_group_is_denied_instead_of_defaulting_to_user(
+    alb_keys, cognito_keys
+):
+    app = authenticated_app()
+    headers = {
+        "x-amzn-oidc-identity": "cognito-subject",
+        "x-amzn-oidc-data": signed_claims(alb_keys, {"sub": "cognito-subject"}),
+        "x-amzn-oidc-accesstoken": signed_access_token(
+            cognito_keys, ["UnexpectedGroup"]
+        ),
+    }
+    with app.test_request_context(headers=headers), pytest.raises(Forbidden):
+        current_identity()
 
 
 def test_alb_claim_with_wrong_signer_is_rejected(alb_keys, cognito_keys):

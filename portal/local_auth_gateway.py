@@ -199,7 +199,8 @@ pool.</p>
 <label>Email <input name="username" type="email" required autofocus></label>
 <label>Password <input name="password" type="password" required></label>
 <button type="submit">Sign in</button></form>
-<p>User: <code>alex@example.test</code>; Officer: <code>maya@example.test</code>.</p>
+<p>User: <code>alex@example.test</code>; Officer: <code>maya@example.test</code>;
+Administrator: <code>admin@example.test</code>.</p>
 </body></html>"""
     return Response(body, mimetype="text/html")
 

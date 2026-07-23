@@ -91,6 +91,106 @@ def test_user_cannot_access_officer_queue(user_client):
     assert response.status_code == 403
 
 
+def test_administrator_is_redirected_to_architecture_control(
+    administrator_client,
+):
+    response = administrator_client.get("/dashboard")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/administrator/architecture")
+
+
+def test_administrator_control_has_no_default_personnel_access(
+    administrator_client,
+):
+    response = administrator_client.get("/administrator/architecture")
+    assert response.status_code == 200
+    assert b"Administrator management plane" in response.data
+    assert b"No default personnel-data access" in response.data
+    for path in ("/profile", "/leave", "/orders", "/officer/leave"):
+        assert administrator_client.get(path).status_code == 403
+
+
+def test_user_and_officer_cannot_access_administrator_control(
+    user_client, officer_client
+):
+    assert user_client.get("/administrator/architecture").status_code == 403
+    assert officer_client.get("/administrator/architecture").status_code == 403
+
+
+def test_administrator_operation_is_executed_and_audited(
+    administrator_client, app, monkeypatch
+):
+    class FakeArchitecture:
+        def start_pipeline(self):
+            return {
+                "message": "Pipeline started",
+                "resource_id": "execution-123",
+            }
+
+        def redeploy_service(self):
+            raise AssertionError("unexpected operation")
+
+        def create_database_snapshot(self):
+            raise AssertionError("unexpected operation")
+
+    monkeypatch.setattr(
+        "portal.routes.architecture_service", lambda: FakeArchitecture()
+    )
+    response = administrator_client.post("/administrator/architecture/start-pipeline")
+    assert response.status_code == 302
+    with app.app_context():
+        event = AuditEvent.query.one()
+        assert event.actor == "A0000001A"
+        assert event.action == "ADMIN_PIPELINE_STARTED"
+        assert event.resource_type == "ArchitectureControl"
+        assert event.resource_id == "execution-123"
+        assert event.details == {"operation": "start-pipeline"}
+
+
+def test_unknown_administrator_operation_is_rejected(administrator_client):
+    response = administrator_client.post("/administrator/architecture/delete-all")
+    assert response.status_code == 404
+
+
+def test_failed_administrator_operation_is_not_audited(
+    administrator_client, app, monkeypatch
+):
+    from portal.services.architecture import ArchitectureOperationError
+
+    class FailingArchitecture:
+        def overview(self):
+            return []
+
+        def start_pipeline(self):
+            raise ArchitectureOperationError("AccessDeniedException")
+
+        def redeploy_service(self):
+            raise AssertionError("unexpected operation")
+
+        def create_database_snapshot(self):
+            raise AssertionError("unexpected operation")
+
+    monkeypatch.setattr(
+        "portal.routes.architecture_service", lambda: FailingArchitecture()
+    )
+    response = administrator_client.post(
+        "/administrator/architecture/start-pipeline",
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"AccessDeniedException" in response.data
+    with app.app_context():
+        assert AuditEvent.query.count() == 0
+
+
+def test_demo_login_supports_only_known_roles(client):
+    response = client.get("/demo/login/Administrator")
+    assert response.status_code == 302
+    with client.session_transaction() as session:
+        assert session["identity"]["role"] == "Administrator"
+    assert client.get("/demo/login/Root").status_code == 404
+
+
 def test_officer_can_approve_persisted_request(user_client, officer_client, app):
     user_client.post(
         "/leave",

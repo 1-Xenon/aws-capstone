@@ -34,7 +34,7 @@ run proves that it deployed and operated successfully.
 | Specification requirement | Implementation and proof path | Status |
 |---|---|---|
 | Editable AWS architecture diagram | diagrams.net source plus SVG export, both parsed by the verifier | **PROVEN — local** |
-| VPC, subnets, routes, NACLs and security groups | `portal.yaml` and 24 infrastructure contracts | **PROVEN — local** |
+| VPC, subnets, routes, NACLs and security groups | `portal.yaml` and 26 infrastructure contracts | **PROVEN — local** |
 | ECS on EC2 with Auto Scaling | ECS capacity provider, minimum-two ASG and service tasks across two AZs | **PROVEN — local** |
 | Private app and database tiers | No public task/database IPs; app NAT egress; isolated DB routes; SG-to-SG database access | **PROVEN — local** |
 | Multi-AZ encrypted PostgreSQL | RDS Multi-AZ, gp3, encryption, managed secret, deletion protection and final snapshot policy | **PROVEN — local** |
@@ -50,11 +50,11 @@ run proves that it deployed and operated successfully.
 
 | Specification requirement | Authoritative evidence | Status |
 |---|---|---|
-| At least 15 tests | 73 collected tests | **PROVEN — local** |
-| At least five unit tests | 26 unit tests | **PROVEN — local** |
-| At least five integration tests with mocked AWS | 17 application/AWS integration tests; five required cases retain Moto and three additional contracts use Floci with synthetic credentials | **PROVEN — local** |
+| At least 15 tests | 147 collected tests | **PROVEN — local** |
+| At least five unit tests | 79 unit tests | **PROVEN — local** |
+| At least five integration tests with mocked AWS | 36 application/AWS integration tests; five required cases retain Moto and additional contracts use Floci with synthetic credentials | **PROVEN — local** |
 | At least three BDD scenarios over two Stage 1 stories | Six scenarios across two Gherkin feature files | **PROVEN — local** |
-| At least 80% application coverage | 84.49% branch-aware coverage; pytest fails below 80% | **PROVEN — local** |
+| At least 80% application coverage | 86.07% branch-aware coverage; pytest fails below 80% | **PROVEN — local** |
 | HTML coverage report under reports | `reports/coverage-html/index.html` | **PROVEN — local** |
 | Black, Flake8 and pytest pre-commit hooks | `.pre-commit-config.yaml` plus repository Quality Gate | **PROVEN — local** |
 | Tests before implementation | 23 explicit `test(RED)` commits precede their paired `GREEN` commits | **PROVEN — GitHub** |
@@ -75,7 +75,7 @@ run proves that it deployed and operated successfully.
 | Secrets Manager and no hard-coded credentials | managed RDS secret, secret-field ECS injection, Safety secret and credential scan | **PROVEN — local** |
 | All stage activity logged to CloudWatch | EventBridge sends pipeline/stage/action events to a 365-day log group | **PROVEN — local** |
 | One real seven-stage execution | capture binds seven successful action states to one execution ID | **READY — live proof required** |
-| One exact manual production approval | capture restricts CloudTrail to the execution window and exact `Approval/TeamLeadApproval=Approved` request | **READY — live proof required** |
+| One exact manual production approval | capture restricts CloudTrail to the execution window and exact `Approval/AdministratorApproval=Approved` request | **READY — live proof required** |
 | One successful blue/green deployment | capture resolves the CodeDeploy ID from that exact pipeline action and verifies it succeeded | **READY — live proof required** |
 | CloudWatch audit of all seven actions | capture requires one `SUCCEEDED` audit event per exact stage/action and execution ID | **READY — live proof required** |
 

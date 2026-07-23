@@ -57,6 +57,11 @@ LOCAL_RESOURCE_HANDLING = {
         "direct-api-substitute",
         "The bootstrap creates and verifies the Officer group through Cognito APIs.",
     ),
+    "AdministratorGroup": (
+        "direct-api-substitute",
+        "The bootstrap creates and verifies the Administrator group through "
+        "Cognito APIs.",
+    ),
     "UserPoolDomain": (
         "application-substitute",
         "The local authentication gateway replaces the unavailable hosted UI "
@@ -280,7 +285,13 @@ def replace_resource_type(
     return template.replace(production_resource, local_resource, 1)
 
 
-def ensure_group(client, user_pool_id: str, name: str, description: str) -> None:
+def ensure_group(
+    client,
+    user_pool_id: str,
+    name: str,
+    description: str,
+    precedence: int,
+) -> None:
     try:
         client.get_group(UserPoolId=user_pool_id, GroupName=name)
     except ClientError as error:
@@ -290,6 +301,7 @@ def ensure_group(client, user_pool_id: str, name: str, description: str) -> None
             UserPoolId=user_pool_id,
             GroupName=name,
             Description=description,
+            Precedence=precedence,
         )
 
 
@@ -771,6 +783,42 @@ def ensure_runtime_task_definition(
                     },
                     {"name": "COGNITO_CLIENT_ID", "value": client_id},
                     {"name": "COGNITO_USER_POOL_ID", "value": user_pool_id},
+                    {
+                        "name": "ADMIN_PIPELINE_NAME",
+                        "value": f"{project}-production",
+                    },
+                    {
+                        "name": "ADMIN_ECS_CLUSTER",
+                        "value": stack_resource_id(stack_name, "EcsCluster"),
+                    },
+                    {
+                        "name": "ADMIN_ECS_SERVICE",
+                        "value": f"{project}-{environment}-runtime",
+                    },
+                    {
+                        "name": "ADMIN_AUTO_SCALING_GROUP",
+                        "value": f"{project}-local-capacity",
+                    },
+                    {
+                        "name": "ADMIN_DATABASE_IDENTIFIER",
+                        "value": str(database["identifier"]),
+                    },
+                    {
+                        "name": "ADMIN_ALARM_PREFIX",
+                        "value": f"{project}-",
+                    },
+                    {
+                        "name": "ADMIN_CLOUDTRAIL_NAME",
+                        "value": f"{project}-local-audit",
+                    },
+                    {
+                        "name": "ADMIN_SNAPSHOT_MODE",
+                        "value": "floci-evidence",
+                    },
+                    {
+                        "name": "ADMIN_RECOVERY_BUCKET",
+                        "value": stack_resource_id(stack_name, "ArtifactBucket"),
+                    },
                     {
                         "name": "COGNITO_ISSUER_URL",
                         "value": f"http://localhost:4566/{user_pool_id}",
@@ -1435,7 +1483,7 @@ def ensure_codepipeline(
                 "name": "Approval",
                 "actions": [
                     {
-                        "name": "NotifyTeamLead",
+                        "name": "NotifyAdministrator",
                         "actionTypeId": {
                             "category": "Build",
                             "owner": "AWS",
@@ -1448,7 +1496,7 @@ def ensure_codepipeline(
                         "outputArtifacts": [],
                     },
                     {
-                        "name": "TeamLeadApproval",
+                        "name": "AdministratorApproval",
                         "actionTypeId": {
                             "category": "Approval",
                             "owner": "AWS",
@@ -1726,12 +1774,21 @@ def configure_portal_resources() -> dict[str, object]:
         user_pool_id,
         "User",
         "Active-duty personnel self-service access",
+        20,
     )
     ensure_group(
         cognito,
         user_pool_id,
         "Officer",
         "Leave approval authority",
+        10,
+    )
+    ensure_group(
+        cognito,
+        user_pool_id,
+        "Administrator",
+        "Scoped architecture management authority",
+        0,
     )
 
     clients = cognito.list_user_pool_clients(UserPoolId=user_pool_id, MaxResults=60)[
@@ -1761,6 +1818,16 @@ def configure_portal_resources() -> dict[str, object]:
             "password": os.getenv("PORTAL_FLOCI_OFFICER_PASSWORD", "LocalOfficer123!"),
             "service_number": "O7654321B",
             "username": "maya@example.test",
+        },
+        {
+            "display_name": "MAJ Sarah Chen",
+            "group": "Administrator",
+            "password": os.getenv(
+                "PORTAL_FLOCI_ADMINISTRATOR_PASSWORD",
+                "LocalAdministrator123!",
+            ),
+            "service_number": "A0000001A",
+            "username": "admin@example.test",
         },
     ]
     for local_user in local_users:

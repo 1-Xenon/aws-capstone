@@ -27,15 +27,16 @@ covered by a test, or be labelled as a substitute/boundary.
 | Area | Verified outcome |
 | --- | --- |
 | Application data plane | Real Floci RDS PostgreSQL and real Docker-backed ECS portal; `/health` performs a database query |
-| Authentication | Real Floci Cognito password authentication and keys; local gateway supplies and the portal verifies the ALB-facing identity contract |
-| User workflows | User and Officer identities reach their authorized routes; route/integration/BDD tests cover profile, leave, approval, cancellation, and orders |
+| Authentication | Real Floci Cognito password authentication and keys for User, Officer, and Administrator; local gateway supplies and the portal verifies the ALB-facing identity contract |
+| User workflows | User and Officer identities reach their authorized routes; Administrator reaches only architecture control; route/integration/BDD tests cover profile, leave, approval, cancellation, orders, and role boundaries |
+| Administrator control | Floci-backed identity, pipeline, ECS/Auto Scaling, RDS, alarm, and CloudTrail state plus an audited S3 recovery-checkpoint substitute; production uses the real RDS snapshot API |
 | Delivery | Packaged S3 source drives seven CodePipeline stages, six real CodeBuild projects, local ECR publication, SNS notification, manual approval, CodeDeploy, real ECS image replacement, and verification |
 | Scaling | A deterministic substitute changes a real shadow ECS service from one to two tasks and back to one |
 | Notifications | Approval, alarm, recovery, and audit messages are delivered through confirmed SNS HTTP subscriptions to an inspectable collector |
 | Monitoring | Metrics, logs, alarm state, ECS health, pipeline state, and notification counts are queryable through the local operations dashboard |
 | Audit | EventBridge/SNS/HTTP and labelled S3 evidence capture the local release; evidence explicitly records that native CloudTrail events/files are absent |
 | IAM | A separate enforcement profile assumes a restricted role, permits declared S3 operations, and denies unrelated/explicitly denied actions |
-| CloudFormation fidelity | Runtime inventory detects 41 placeholders among 107 stack resources and records an explicit handling decision for every one |
+| CloudFormation fidelity | Runtime inventory detects 42 placeholders among 108 stack resources and records an explicit handling decision for every one |
 | Production isolation | The production template is unchanged; local behavior is selected only by Compose/direct bootstrap resources and local build variables |
 
 The complete service-by-service classification is in
@@ -65,11 +66,11 @@ The complete service-by-service classification is in
 
 ### Phase 3: Reproduce the authentication boundary
 
-- [x] Reconcile deterministic User and Officer identities/groups in Cognito.
+- [x] Reconcile deterministic User, Officer, and Administrator identities/groups in Cognito.
 - [x] Use configurable local issuer, JWKS, and ALB public-key endpoints without
   changing production defaults.
 - [x] Replace the unavailable hosted UI/ALB Cognito action with a local gateway.
-- [x] Verify positive User/Officer requests and all relevant negative token
+- [x] Verify positive User/Officer/Administrator requests and all relevant negative token
   cases.
 - [x] Keep demo session authentication disabled and separate.
 
@@ -109,7 +110,8 @@ The complete service-by-service classification is in
 - [x] Run the full coverage-gated suite against the clean full stack.
 - [x] Run Black, Flake8, Bandit, `cfn-lint`, and both Compose validations.
 - [x] Run a bootstrap after removing all prior Compose/runtime state.
-- [x] Run User/Officer authentication and application workflows.
+- [x] Run User/Officer authentication, application workflows, and the
+  Administrator management plane.
 - [x] Run a complete local delivery pipeline and inspect its notifications,
   operational evidence, and ECR image.
 - [x] Update the README and application, architecture, testing, pipeline,
@@ -127,7 +129,7 @@ revision 6 matched; portal and authentication health checks were healthy.
 1. **Clean start:** Compose reaches healthy without console setup.
 2. **Real portal/database:** the portal runs as an ECS task and its health query
    reaches the real Floci PostgreSQL container.
-3. **Authentication:** Cognito-backed User and Officer flows use the verified
+3. **Authentication:** Cognito-backed User, Officer, and Administrator flows use the verified
    application-facing ALB contract, including negative cases.
 4. **Application workflows:** route, integration, and BDD suites pass against
    persisted application data.

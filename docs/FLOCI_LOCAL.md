@@ -42,6 +42,7 @@ The deterministic synthetic users are:
 | --- | --- | --- | --- |
 | User | `alex@example.test` | `LocalUser123!` | `S1234567A` |
 | Officer | `maya@example.test` | `LocalOfficer123!` | `O7654321B` |
+| Administrator | `admin@example.test` | `LocalAdministrator123!` | `A0000001A` |
 
 The gateway performs Cognito `USER_PASSWORD_AUTH`, validates Floci's RS256
 access token, stores it in an opaque server-side session, and sends the portal
@@ -58,8 +59,14 @@ uv run python scripts/run_floci_pipeline.py --approve
 ```
 
 The runner refuses non-loopback endpoints. `--approve` approves only the local
-`TeamLeadApproval` action and labels its summary as non-production. Without the
+`AdministratorApproval` action and labels its summary as non-production. Without the
 flag, the action remains waiting for manual approval in the Floci console.
+
+The Administrator recovery control calls `CreateDBSnapshot` in production. Floci
+1.5.33 does not implement that API, so the local profile instead writes an
+explicitly labelled recovery-checkpoint document to the existing S3 evidence
+bucket. The dashboard and audit log identify it as a Floci snapshot substitute;
+it is not represented as an RDS snapshot.
 
 Run the isolated IAM enforcement profile:
 
@@ -116,7 +123,7 @@ remains authoritative.
 | ELBv2 | Mocked plus substituted auth | Load balancer/listener/target-group control plane; auth gateway supplies the application identity contract | No production HTTPS listener, ALB Cognito action, socket routing, or SG enforcement |
 | EventBridge | Implemented plus substituted source | Rule/target delivery to SNS/HTTP and explicit pipeline/operations events | Floci does not automatically emit AWS CodePipeline state events |
 | IAM and STS | Implemented test profile | Roles/policies, trust evaluation, assumed-role credentials, allowed and denied calls | Resource policies and several AWS IAM semantics remain outside emulator fidelity |
-| RDS | Implemented | Real PostgreSQL 16 container, proxy endpoint, schema/seed, persistence, and `/health` query | Local database transport disables TLS; production still requires TLS/Multi-AZ/encryption |
+| RDS | Implemented with explicit recovery substitute | Real PostgreSQL 16 container, proxy endpoint, schema/seed, persistence, and `/health` query; Administrator recovery writes a labelled S3 checkpoint | `CreateDBSnapshot` is unavailable locally; production uses the real resource-scoped RDS API and still requires TLS/Multi-AZ/encryption |
 | S3 | Implemented | Stack buckets, source archive, CodeBuild artifacts, inventory, and audit substitute evidence | Local bytes are not proof of AWS encryption/retention enforcement |
 | Secrets Manager | Implemented | Application/runtime secrets and SDK contract operations | Values are deterministic local-only secrets |
 | SNS | Implemented plus substituted email | Topics, publishes, confirmed HTTP subscriptions, approval/alarm/audit capture | No actual email inbox delivery |
@@ -136,7 +143,7 @@ ID exception, classifies every remaining placeholder, and writes:
 s3://<artifact-bucket>/local/evidence/floci-resource-inventory.json
 ```
 
-The full stack currently contains 107 resources and 41 placeholders. Every
+The full stack currently contains 108 resources and 42 placeholders. Every
 placeholder is acknowledged as one of: direct API substitute, application
 substitute, local runtime substitute, topology-only, or hybrid substitute. The
 integration test fails if an unacknowledged placeholder appears.

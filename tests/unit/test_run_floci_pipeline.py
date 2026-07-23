@@ -26,11 +26,11 @@ def test_action_states_flattens_every_stage_action():
                 "stageName": "Approval",
                 "actionStates": [
                     {
-                        "actionName": "NotifyTeamLead",
+                        "actionName": "NotifyAdministrator",
                         "latestExecution": {"status": "Succeeded"},
                     },
                     {
-                        "actionName": "TeamLeadApproval",
+                        "actionName": "AdministratorApproval",
                         "latestExecution": {"status": "InProgress", "token": "t"},
                     },
                 ],
@@ -39,6 +39,6 @@ def test_action_states_flattens_every_stage_action():
     }
     states = run_floci_pipeline.action_states(client, "portal")
     assert [(item["action"], item["execution"]["status"]) for item in states] == [
-        ("NotifyTeamLead", "Succeeded"),
-        ("TeamLeadApproval", "InProgress"),
+        ("NotifyAdministrator", "Succeeded"),
+        ("AdministratorApproval", "InProgress"),
     ]

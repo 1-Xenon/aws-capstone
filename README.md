@@ -4,7 +4,8 @@ This repository implements the four-stage AWS DevOps capstone described in
 `PROJECT_SPECIFICATIONS.MD`. It is designed as an Army-specific personnel
 portal where authenticated personnel maintain profiles, submit leave requests,
 and view assignment orders, while officers review leave with a complete audit
-trail.
+trail. A separate Administrator role operates the architecture management plane
+without default access to personnel records.
 
 ## Delivery status
 
@@ -42,10 +43,11 @@ live AWS run.
 
 ## Verified local status
 
-- 73 collected tests: 26 unit, 17 application/AWS integration, 24
-  infrastructure contract, and 6 executable BDD scenarios; all 73 pass when
-  run with Floci (the default no-emulator run passes 70 and skips 3 contracts);
-- 84.49% branch-aware application coverage with an enforced 80% floor;
+- 147 collected tests: 79 unit, 36 application/AWS integration, 26
+  infrastructure contract, and 6 executable BDD scenarios; the full Floci run
+  passes 146 with one isolated IAM-profile skip (the default no-emulator run
+  passes 133 and skips 14 Floci contracts);
+- 86.07% branch-aware application coverage with an enforced 80% floor;
 - clean Black, Flake8, Bandit HIGH, and CloudFormation lint checks;
 - exactly six pages in the Stage 1 PDF;
 - valid diagrams.net XML, SVG exports, and PlantUML syntax;
@@ -70,7 +72,8 @@ scripts/run-local.sh
 ```
 
 Open `http://127.0.0.1:8080`. The demo uses only synthetic identities and data.
-Switch roles with `/demo/login/User` and `/demo/login/Officer`. Demo
+Switch roles with `/demo/login/User`, `/demo/login/Officer`, and
+`/demo/login/Administrator`. Demo
 authentication is disabled by default and forced off in the production task.
 
 ## Local AWS simulation with Floci
@@ -96,8 +99,11 @@ Use these local endpoints:
 - direct database-backed ECS health: `http://127.0.0.1:8080/health`.
 
 Sign in as `alex@example.test` / `LocalUser123!` for the User workflow or
-`maya@example.test` / `LocalOfficer123!` for the Officer workflow. Run the full
-local pipeline with:
+`maya@example.test` / `LocalOfficer123!` for the Officer workflow. The scoped
+Administrator control plane uses `admin@example.test` /
+`LocalAdministrator123!`; it shows identity, delivery, compute, database,
+alarm, and audit state and can start the pipeline, redeploy ECS, or create a
+recovery snapshot. Run the full local pipeline with:
 
 ```bash
 uv run python scripts/run_floci_pipeline.py --approve
